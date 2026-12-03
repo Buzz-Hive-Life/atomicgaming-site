@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buzz Bee-Thoven</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(120deg, #88e5a3, #4fc1e1);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Piano container */
+        .piano-container {
+            position: relative;
+            background: #5d3b28;
+            border-radius: 10px 10px 0 0;
+            padding: 10px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.4);
+            margin-top: auto;
+        }
+        
+        /* Piano branding */
+        .piano-logo {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-weight: bold;
+            color: rgba(255,255,255,0.3);
+            font-style: italic;
+            letter-spacing: 2px;
+            font-size: 14px;
+        }
+        
+        /* Piano keys container */
+        .keyboard {
+            position: relative;
+            height: 200px;
+            display: flex;
+        }
+        
+        /* White keys */
+        .white-key {
+            flex: 1;
+            height: 100%;
+            background: white;
+            margin: 0 1px;
+            border-radius: 0 0 4px 4px;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            color: #888;
+            font-size: 12px;
+            cursor: pointer;
+            z-index: 1;
+            transition: all 0.08s;
+        }
+        
+        .white-key.active {
+            background: #f0f0f0;
+            transform: translateY(3px);
+        }
+        
+        /* Black keys */
+        .black-key {
+            position: absolute;
+            width: 4.2%;
+            height: 65%;
+            background: #222;
+            border-radius: 0 0 3px 3px;
+            z-index: 2;
+            top: 0;
+            margin-left: -2.1%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 5px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            color: #777;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.08s;
+        }
+        
+        .black-key.active {
+            background: #333;
+            transform: translateY(3px);
+        }
+        
+        /* Bee indicator - simple emoji now */
+        .bee {
+            position: absolute;
+            top: -50px;
+            font-size: 32px;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            animation: float 1s infinite alternate ease-in-out;
+        }
+        
+        @keyframes float {
+            from { transform: translateY(0) translateX(-50%); }
+            to { transform: translateY(-5px) translateX(-50%); }
+        }
+        
+        /* UI Elements */
+        .ui-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        
+        /* Progress bar */
+        .progress-container {
+            height: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: #ffc107;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        /* Song buttons */
+        .song-button {
+            background: #ffc107;
+            color: #333;
+            font-weight: bold;
+            padding: 12px 18px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .song-button:hover {
+            background: #ffca28;
+            transform: translateY(-2px);
+        }
+        
+        .free-play-button {
+            background: #4ade80;
+            color: white;
+        }
+        
+        .free-play-button:hover {
+            background: #22c55e;
+        }
+        
+        /* Note hint */
+        .note-hint {
+            color: #3b82f6;
+            font-weight: bold;
+            font-size: 18px;
+            margin-top: 10px;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; }
+            100% { opacity: 0.8; }
+        }
+        
+        /* KEY VISUAL EFFECTS */
+        
+        /* Target key effect - Daffodil yellow pulse glow */
+        .target-key {
+            animation: yellowPulse 1.5s infinite;
+            position: relative;
+        }
+        
+        .target-key::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            box-shadow: 0 0 15px 5px rgba(255, 255, 150, 0.9);
+            animation: yellowGlow 1.5s infinite alternate;
+            z-index: -1;
+        }
+        
+        @keyframes yellowPulse {
+            0% { background-color: white; }
+            50% { background-color: rgba(255, 255, 150, 0.9); } /* Much brighter daffodil yellow */
+            100% { background-color: white; }
+        }
+        
+        @keyframes yellowGlow {
+            0% { opacity: 0.5; box-shadow: 0 0 15px 5px rgba(255, 255, 150, 0.8); }
+            100% { opacity: 1.0; box-shadow: 0 0 25px 10px rgba(255, 255, 150, 0.9); }
+        }
+        
+        /* Black key target effect (different because black keys need different colors) */
+        .black-key.target-key {
+            animation: blackKeyYellowPulse 1.5s infinite;
+        }
+        
+        .black-key.target-key::after {
+            box-shadow: 0 0 20px 10px rgba(255, 255, 150, 0.9);
+        }
+        
+        @keyframes blackKeyYellowPulse {
+            0% { background-color: #222; }
+            50% { background-color: #cccc00; } /* Much brighter yellow for black keys */
+            100% { background-color: #222; }
+        }
+        
+        /* Correct key effect - Green sparkle animation */
+        .correct-key {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .correct-key::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle, rgba(100, 255, 100, 0.8) 0%, rgba(100, 255, 100, 0) 70%);
+            opacity: 0;
+            animation: greenSparkle 0.6s forwards;
+        }
+        
+        @keyframes greenSparkle {
+            0% { transform: scale(0); opacity: 0.8; }
+            50% { opacity: 0.9; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+        
+        /* Wrong key effect - Red sparkle animation */
+        .wrong-key {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .wrong-key::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle, rgba(255, 50, 50, 0.8) 0%, rgba(255, 50, 50, 0) 70%);
+            opacity: 0;
+            animation: redSparkle 0.6s forwards;
+        }
+        
+        @keyframes redSparkle {
+            0% { transform: scale(0); opacity: 0.8; }
+            50% { opacity: 0.9; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+        
+        /* Particle effects for correct/wrong keys */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            z-index: 100;
+        }
+        
+        /* Song Selector Dropdown */
+        .song-selector {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 20px;
+        }
+        
+        .song-dropdown-header {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background-color: #5D5CDE;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        
+        .song-dropdown-header:hover {
+            background-color: #4b4acb;
+        }
+        
+        .song-dropdown-header i {
+            transition: transform 0.2s;
+        }
+        
+        .song-dropdown-header.open i {
+            transform: rotate(180deg);
+        }
+        
+        .song-dropdown-body {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s, padding 0.3s;
+            z-index: 20;
+        }
+        
+        .song-dropdown-body.open {
+            max-height: 350px;
+            padding: 10px 0;
+            overflow-y: auto;
+        }
+        
+        .song-search {
+            margin: 0 10px 10px;
+            padding: 8px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            width: calc(100% - 20px);
+        }
+        
+        .song-search:focus {
+            outline: none;
+            border-color: #5D5CDE;
+            box-shadow: 0 0 0 2px rgba(93, 92, 222, 0.2);
+        }
+        
+        .song-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .song-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+        
+        .song-item:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .song-item.active {
+            background-color: #e3f2fd;
+            font-weight: bold;
+        }
+        
+        .category-title {
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background-color: #f9f9f9;
+            margin-top: 5px;
+        }
+        
+        .song-item-icon {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+        
+        .song-difficulty {
+            margin-left: auto;
+            display: flex;
+        }
+        
+        .song-difficulty span {
+            color: #FFD700;
+        }
+        
+        .song-difficulty .inactive {
+            color: #e0e0e0;
+        }
+        
+        /* Responsive styles */
+        @media (max-width: 640px) {
+            .song-dropdown-body.open {
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body class="p-4">
+    <div class="max-w-5xl mx-auto w-full flex-grow flex flex-col">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-4xl font-bold text-white flex items-center">
+                Buzz Bee-Thoven <span class="ml-2 text-3xl">🐝</span>
+            </h1>
+            
+            <div id="score-container" class="hidden bg-white px-4 py-2 rounded-full shadow-md">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🍯</span>
+                    <span id="score" class="text-xl font-bold">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Game info -->
+        <div class="ui-container">
+            <p id="message" class="text-lg text-center">Choose a song to play or try free play mode!</p>
+            <p id="note-hint" class="text-center note-hint hidden">Play: F4</p>
+        </div>
+        
+        <!-- Progress bar -->
+        <div id="progress-container" class="progress-container hidden">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        
+        <!-- Song Selector Dropdown -->
+        <div class="song-selector">
+            <div class="song-dropdown-header" id="songDropdownHeader">
+                <span>Select a Song</span>
+                <i class="ml-auto">▼</i>
+            </div>
+            <div class="song-dropdown-body" id="songDropdownBody">
+                <input type="text" class="song-search" id="songSearch" placeholder="Search songs...">
+                
+                <div class="category-title">Popular Kids Songs</div>
+                <ul class="song-list" id="songList">
+                    <li class="song-item" data-song-id="babyShark">
+                        <span class="song-item-icon">🦈</span>
+                        <span>Baby Shark</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span class="inactive">★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="jingleBells">
+                        <span class="song-item-icon">🔔</span>
+                        <span>Jingle Bells</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span class="inactive">★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="happy">
+                        <span class="song-item-icon">😊</span>
+                        <span>Happy (Pharrell Williams)</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span>★</span>
+                        </div>
+                    </li>
+                    
+                    <div class="category-title">Movie & TV Themes</div>
+                    <li class="song-item" data-song-id="harryPotter">
+                        <span class="song-item-icon">⚡</span>
+                        <span>Harry Potter Theme</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span>★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="starWars">
+                        <span class="song-item-icon">🌟</span>
+                        <span>Star Wars Theme</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span>★</span>
+                        </div>
+                    </li>
+                    
+                    <div class="category-title">Video Game Music</div>
+                    <li class="song-item" data-song-id="mario">
+                        <span class="song-item-icon">🍄</span>
+                        <span>Super Mario Bros Theme</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span>★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="tetris">
+                        <span class="song-item-icon">🎮</span>
+                        <span>Tetris Theme</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span>★</span>
+                        </div>
+                    </li>
+                    
+                    <div class="category-title">Classic Learning Songs</div>
+                    <li class="song-item" data-song-id="twinkle">
+                        <span class="song-item-icon">⭐</span>
+                        <span>Twinkle Little Star</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span class="inactive">★</span>
+                            <span class="inactive">★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="mary">
+                        <span class="song-item-icon">🐑</span>
+                        <span>Mary Had a Little Lamb</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span class="inactive">★</span>
+                            <span class="inactive">★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="birthday">
+                        <span class="song-item-icon">🎂</span>
+                        <span>Happy Birthday</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span class="inactive">★</span>
+                            <span class="inactive">★</span>
+                        </div>
+                    </li>
+                    <li class="song-item" data-song-id="yoshi">
+                        <span class="song-item-icon">🦖</span>
+                        <span>Yoshi Theme</span>
+                        <div class="song-difficulty">
+                            <span>★</span>
+                            <span>★</span>
+                            <span>★</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Free Play Button -->
+        <div class="text-center mb-8">
+            <button id="btn-free" class="song-button free-play-button mx-auto">
+                <span>🎹</span> Free Play
+            </button>
+        </div>
+        
+        <!-- Piano -->
+        <div class="piano-container">
+            <div class="piano-logo">BUZZ BEE-THOVEN</div>
+            <div id="keyboard" class="keyboard">
+                <!-- Piano keys will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const keyboard = document.getElementById('keyboard');
+            const message = document.getElementById('message');
+            const noteHint = document.getElementById('note-hint');
+            const score = document.getElementById('score');
+            const scoreContainer = document.getElementById('score-container');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            const songDropdownHeader = document.getElementById('songDropdownHeader');
+            const songDropdownBody = document.getElementById('songDropdownBody');
+            const songSearch = document.getElementById('songSearch');
+            const songList = document.getElementById('songList');
+            
+            // Game state
+            let currentSong = null;
+            let currentNoteIndex = 0;
+            let currentScore = 0;
+            let isPlaying = false;
+            let audioContext = null;
+            let targetKey = null; // Keep track of the currently targeted key
+            
+            // Piano configuration
+            const octaves = 3;  // Use 3 octaves
+            const startOctave = 3; // Start from C3
+            const whiteKeys = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+            
+            // Define where black keys appear (C# = after C, etc.)
+            const blackKeyOffsets = {
+                'C': true,  // C#
+                'D': true,  // D#
+                'E': false, // No black key after E
+                'F': true,  // F#
+                'G': true,  // G#
+                'A': true,  // A#
+                'B': false  // No black key after B
+            };
+            
+            // Songs data
+            const songs = {
+                twinkle: {
+                    name: 'Twinkle Little Star',
+                    notes: ['C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4', 'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4']
+                },
+                mary: {
+                    name: 'Mary Had a Little Lamb',
+                    notes: ['E4', 'D4', 'C4', 'D4', 'E4', 'E4', 'E4', 'D4', 'D4', 'D4', 'E4', 'G4', 'G4']
+                },
+                birthday: {
+                    name: 'Happy Birthday',
+                    notes: ['C4', 'C4', 'D4', 'C4', 'F4', 'E4', 'C4', 'C4', 'D4', 'C4', 'G4', 'F4']
+                },
+                yoshi: {
+                    name: 'Yoshi Theme',
+                    notes: ['E4', 'C4', 'G3', 'A3', 'C4', 'C4', 'G3', 'A3', 'C4', 'C4', 'G4', 'E4', 'D4', 'E4', 'C4', 'G3', 'A3', 'C4', 'C4', 'G3', 'A3', 'C4', 'F4', 'E4', 'D4', 'C4']
+                },
+                babyShark: {
+                    name: 'Baby Shark',
+                    notes: ['D4', 'E4', 'G4', 'G4', 'G4', 'G4', 'D4', 'E4', 'G4', 'G4', 'G4', 'G4', 'D4', 'E4', 'G4', 'G4', 'G4', 'D4', 'E4', 'E4', 'E4', 'E4', 'E4']
+                },
+                jingleBells: {
+                    name: 'Jingle Bells',
+                    notes: ['E4', 'E4', 'E4', 'E4', 'E4', 'E4', 'E4', 'G4', 'C4', 'D4', 'E4', 'F4', 'F4', 'F4', 'F4', 'F4', 'E4', 'E4', 'E4', 'E4', 'E4', 'D4', 'D4', 'E4', 'D4', 'G4']
+                },
+                happy: {
+                    name: 'Happy (Pharrell Williams)',
+                    notes: ['F#4', 'F#4', 'F#4', 'F#4', 'F#4', 'F#4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F#4', 'E4', 'D4', 'C#4', 'D4', 'E4']
+                },
+                harryPotter: {
+                    name: 'Harry Potter Theme',
+                    notes: ['B3', 'E4', 'G4', 'F#4', 'E4', 'B4', 'A4', 'F#4', 'E4', 'G4', 'F#4', 'D4', 'F4', 'B3']
+                },
+                starWars: {
+                    name: 'Star Wars Theme',
+                    notes: ['C4', 'G4', 'F4', 'E4', 'D4', 'C5', 'G4', 'F4', 'E4', 'D4', 'C5', 'G4', 'F4', 'E4', 'F4', 'D4']
+                },
+                mario: {
+                    name: 'Super Mario Bros Theme',
+                    notes: ['E4', 'E4', 'E4', 'C4', 'E4', 'G4', 'G3', 'C4', 'G3', 'E3', 'A3', 'B3', 'A#3', 'A3', 'G3', 'E4', 'G4', 'A4', 'F4', 'G4', 'E4', 'C4', 'D4', 'B3']
+                },
+                tetris: {
+                    name: 'Tetris Theme',
+                    notes: ['E4', 'B3', 'C4', 'D4', 'C4', 'B3', 'A3', 'A3', 'C4', 'E4', 'D4', 'C4', 'B3', 'B3', 'C4', 'D4', 'E4', 'C4', 'A3', 'A3', 'D4', 'F4', 'A4', 'G4', 'F4', 'E4']
+                }
+            };
+            
+            // Initialize audio
+            function initAudio() {
+                try {
+                    window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioContext = new AudioContext();
+                    return true;
+                } catch (e) {
+                    console.error("Could not initialize audio:", e);
+                    return false;
+                }
+            }
+            
+            // Create proper piano keyboard
+            function createPiano() {
+                // Clear keyboard
+                keyboard.innerHTML = '';
+                
+                // Track all white keys
+                const whiteKeyElements = [];
+                const totalWhiteKeys = octaves * 7; // 7 white keys per octave
+                
+                // Create all white keys first
+                for (let octave = startOctave; octave < startOctave + octaves; octave++) {
+                    for (let i = 0; i < whiteKeys.length; i++) {
+                        const note = whiteKeys[i] + octave;
+                        const key = document.createElement('div');
+                        key.className = 'white-key';
+                        key.dataset.note = note;
+                        key.textContent = note;
+                        
+                        // Add event listeners for mouse and touch
+                        key.addEventListener('mousedown', () => {
+                            key.classList.add('active');
+                            playNote(note, key);
+                        });
+                        key.addEventListener('mouseup', () => {
+                            key.classList.remove('active');
+                        });
+                        key.addEventListener('mouseleave', () => {
+                            key.classList.remove('active');
+                        });
+                        key.addEventListener('touchstart', (e) => {
+                            e.preventDefault();
+                            key.classList.add('active');
+                            playNote(note, key);
+                        });
+                        key.addEventListener('touchend', () => {
+                            key.classList.remove('active');
+                        });
+                        
+                        keyboard.appendChild(key);
+                        whiteKeyElements.push({ note, element: key, index: whiteKeyElements.length });
+                    }
+                }
+                
+                // Then add black keys at the correct positions
+                for (let octave = startOctave; octave < startOctave + octaves; octave++) {
+                    for (let i = 0; i < whiteKeys.length; i++) {
+                        const whiteNote = whiteKeys[i];
+                        
+                        // Only add black key if needed
+                        if (blackKeyOffsets[whiteNote]) {
+                            const blackNote = whiteNote + '#' + octave;
+                            const blackKey = document.createElement('div');
+                            blackKey.className = 'black-key';
+                            blackKey.dataset.note = blackNote;
+                            blackKey.textContent = blackNote;
+                            
+                            // Calculate position
+                            const keyIndex = (octave - startOctave) * 7 + i;
+                            const leftPos = (keyIndex + 1) * (100 / totalWhiteKeys); // Position after the white key
+                            
+                            blackKey.style.left = `${leftPos}%`;
+                            
+                            // Add event listeners for black keys too
+                            blackKey.addEventListener('mousedown', () => {
+                                blackKey.classList.add('active');
+                                playNote(blackNote, blackKey);
+                            });
+                            blackKey.addEventListener('mouseup', () => {
+                                blackKey.classList.remove('active');
+                            });
+                            blackKey.addEventListener('mouseleave', () => {
+                                blackKey.classList.remove('active');
+                            });
+                            blackKey.addEventListener('touchstart', (e) => {
+                                e.preventDefault();
+                                blackKey.classList.add('active');
+                                playNote(blackNote, blackKey);
+                            });
+                            blackKey.addEventListener('touchend', () => {
+                                blackKey.classList.remove('active');
+                            });
+                            
+                            keyboard.appendChild(blackKey);
+                        }
+                    }
+                }
+            }
+            
+            // Visual effect for correct key press
+            function showCorrectEffect(key) {
+                // Add correct class for green effect
+                key.classList.add('correct-key');
+                
+                // Create sparkle particles
+                createParticles(key, 15, 'rgba(100, 255, 100, 0.8)');
+                
+                // Remove effect after animation completes
+                setTimeout(() => {
+                    key.classList.remove('correct-key');
+                }, 600);
+            }
+            
+            // Visual effect for wrong key press
+            function showWrongEffect(key) {
+                // Add wrong class for red effect
+                key.classList.add('wrong-key');
+                
+                // Create sparkle particles
+                createParticles(key, 10, 'rgba(255, 50, 50, 0.8)');
+                
+                // Remove effect after animation completes
+                setTimeout(() => {
+                    key.classList.remove('wrong-key');
+                }, 600);
+            }
+            
+            // Create particle effects
+            function createParticles(element, count, color) {
+                const rect = element.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                
+                for (let i = 0; i < count; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    
+                    // Random size between 5-12px
+                    const size = Math.random() * 7 + 5;
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    
+                    // Set particle color
+                    particle.style.background = color;
+                    
+                    // Position at center of key
+                    particle.style.left = `${centerX}px`;
+                    particle.style.top = `${centerY}px`;
+                    
+                    document.body.appendChild(particle);
+                    
+                    // Random angle and distance
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.random() * 100 + 50;
+                    const duration = Math.random() * 500 + 500;
+                    
+                    // Animate particle
+                    particle.animate([
+                        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+                        { 
+                            transform: `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px) scale(0)`,
+                            opacity: 0
+                        }
+                    ], {
+                        duration: duration,
+                        easing: 'ease-out',
+                        fill: 'forwards'
+                    }).onfinish = () => particle.remove();
+                }
+            }
+            
+            // Play a note
+            function playNote(note, keyElement) {
+                // Make sure audio is initialized
+                if (!audioContext) {
+                    initAudio();
+                }
+                
+                // Play sound
+                if (audioContext) {
+                    // Resume context if needed
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume();
+                    }
+                    
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    // Set frequency based on note
+                    oscillator.frequency.value = noteToFrequency(note);
+                    oscillator.type = 'triangle'; // More piano-like sound
+                    
+                    // Create envelope for sound
+                    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(0.7, audioContext.currentTime + 0.01);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 1.5);
+                    
+                    // Connect and play
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 1.5);
+                }
+                
+                // Handle gameplay logic
+                if (isPlaying && currentSong) {
+                    const expectedNote = currentSong.notes[currentNoteIndex];
+                    
+                    if (note === expectedNote) {
+                        // Correct note!
+                        currentScore += 10;
+                        score.textContent = currentScore;
+                        
+                        // Show correct note effect
+                        showCorrectEffect(keyElement);
+                        
+                        // Remove bee and target key styling
+                        const bee = document.querySelector('.bee');
+                        if (bee) bee.remove();
+                        if (targetKey) {
+                            targetKey.classList.remove('target-key');
+                            targetKey = null;
+                        }
+                        
+                        // Move to next note
+                        currentNoteIndex++;
+                        
+                        // Update progress
+                        updateProgress();
+                        
+                        if (currentNoteIndex >= currentSong.notes.length) {
+                            // Song complete!
+                            message.textContent = `Great job! You completed "${currentSong.name}" with a score of ${currentScore}!`;
+                            noteHint.classList.add('hidden');
+                            isPlaying = false;
+                            showSuccess();
+                        } else {
+                            // Show next note
+                            showNextNote();
+                        }
+                    } else {
+                        // Wrong note
+                        message.textContent = `Try again! The correct note is ${expectedNote}`;
+                        
+                        // Show wrong note effect
+                        showWrongEffect(keyElement);
+                    }
+                }
+            }
+            
+            // Convert note to frequency
+            function noteToFrequency(note) {
+                const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                const noteName = note.replace(/[0-9]/g, '');
+                const octave = parseInt(note.match(/[0-9]/)[0]);
+                
+                // A4 is 440Hz
+                const a4Index = 9 + (4 * 12);
+                const noteIndex = notes.indexOf(noteName) + (octave * 12);
+                const halfSteps = noteIndex - a4Index;
+                
+                return 440 * Math.pow(2, halfSteps / 12);
+            }
+            
+            // Show next note with bee indicator
+            function showNextNote() {
+                if (!isPlaying || !currentSong) return;
+                
+                const nextNote = currentSong.notes[currentNoteIndex];
+                const key = document.querySelector(`[data-note="${nextNote}"]`);
+                
+                // Remove any existing bee
+                const existingBee = document.querySelector('.bee');
+                if (existingBee) existingBee.remove();
+                
+                // Create bee using the emoji directly
+                const bee = document.createElement('div');
+                bee.className = 'bee';
+                bee.textContent = '🐝'; // Simple bee emoji as requested
+                
+                // Remove target key styling from previous key
+                if (targetKey) {
+                    targetKey.classList.remove('target-key');
+                    targetKey = null;
+                }
+                
+                if (key) {
+                    // Position bee directly above key
+                    const keyRect = key.getBoundingClientRect();
+                    const keyboardRect = keyboard.getBoundingClientRect();
+                    const leftPos = keyRect.left - keyboardRect.left + (keyRect.width / 2);
+                    
+                    bee.style.left = `${leftPos}px`;
+                    keyboard.appendChild(bee);
+                    
+                    // Add target key effect
+                    key.classList.add('target-key');
+                    targetKey = key; // Store the current target key reference
+                } else {
+                    // If key not found, position bee in a default location and show warning
+                    console.log(`Note ${nextNote} not found on keyboard!`);
+                    bee.style.left = `50%`; // Center of keyboard
+                    keyboard.appendChild(bee);
+                    
+                    // Auto-advance to next note after a delay
+                    setTimeout(() => {
+                        currentNoteIndex++;
+                        if (currentNoteIndex >= currentSong.notes.length) {
+                            // Song complete!
+                            message.textContent = `Great job! You completed "${currentSong.name}" with a score of ${currentScore}!`;
+                            noteHint.classList.add('hidden');
+                            isPlaying = false;
+                            showSuccess();
+                        } else {
+                            showNextNote();
+                        }
+                    }, 1000);
+                }
+                
+                // Update note hint
+                noteHint.textContent = `Play: ${nextNote}`;
+                noteHint.classList.remove('hidden');
+            }
+            
+            // Update progress bar
+            function updateProgress() {
+                if (!currentSong) return;
+                
+                const percent = (currentNoteIndex / currentSong.notes.length) * 100;
+                progressBar.style.width = `${percent}%`;
+            }
+            
+            // Success animation
+            function showSuccess() {
+                const emojis = ['🐝', '🍯', '✨', '🎵', '🎹', '🎉', '🦖'];
+                
+                for (let i = 0; i < 20; i++) {
+                    setTimeout(() => {
+                        const emoji = document.createElement('div');
+                        emoji.className = 'absolute text-3xl z-50';
+                        emoji.style.left = `${Math.random() * 100}%`;
+                        emoji.style.top = `${Math.random() * 70}%`;
+                        emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                        
+                        document.body.appendChild(emoji);
+                        
+                        emoji.animate([
+                            { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                            { transform: `translateY(-${Math.random() * 100}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                        ], {
+                            duration: 2000,
+                            easing: 'ease-out',
+                            fill: 'forwards'
+                        }).onfinish = () => emoji.remove();
+                    }, i * 100);
+                }
+            }
+            
+            // Start a song
+            function startSong(songId) {
+                // Reset game state
+                const bees = document.querySelectorAll('.bee');
+                bees.forEach(bee => bee.remove());
+                
+                // Clear any target key styling
+                if (targetKey) {
+                    targetKey.classList.remove('target-key');
+                    targetKey = null;
+                }
+                
+                currentSong = songs[songId];
+                currentNoteIndex = 0;
+                currentScore = 0;
+                score.textContent = '0';
+                isPlaying = true;
+                
+                // Show UI elements
+                scoreContainer.classList.remove('hidden');
+                progressContainer.classList.remove('hidden');
+                
+                // Update message
+                message.textContent = `Playing: "${currentSong.name}". Follow the bee!`;
+                
+                // Update progress
+                updateProgress();
+                
+                // Show first note
+                showNextNote();
+                
+                // Ensure audio is ready
+                if (!audioContext) {
+                    initAudio();
+                } else if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                
+                // Close dropdown
+                songDropdownHeader.classList.remove('open');
+                songDropdownBody.classList.remove('open');
+                
+                // Update active song in dropdown
+                const songItems = document.querySelectorAll('.song-item');
+                songItems.forEach(item => {
+                    if (item.dataset.songId === songId) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+            }
+            
+            // Setup song dropdown functionality
+            function setupSongDropdown() {
+                // Toggle dropdown
+                songDropdownHeader.addEventListener('click', () => {
+                    songDropdownHeader.classList.toggle('open');
+                    songDropdownBody.classList.toggle('open');
+                    
+                    if (songDropdownBody.classList.contains('open')) {
+                        songSearch.focus();
+                    }
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!songDropdownHeader.contains(e.target) && !songDropdownBody.contains(e.target)) {
+                        songDropdownHeader.classList.remove('open');
+                        songDropdownBody.classList.remove('open');
+                    }
+                });
+                
+                // Search functionality
+                songSearch.addEventListener('input', () => {
+                    const searchTerm = songSearch.value.toLowerCase().trim();
+                    const songItems = document.querySelectorAll('.song-item');
+                    const categoryTitles = document.querySelectorAll('.category-title');
+                    
+                    // Reset category visibility
+                    categoryTitles.forEach(title => {
+                        title.style.display = 'block';
+                    });
+                    
+                    // Show/hide songs based on search
+                    let visibleSongsInCategory = {};
+                    
+                    songItems.forEach(item => {
+                        const songName = item.querySelector('span:nth-child(2)').textContent.toLowerCase();
+                        const categoryTitle = item.previousElementSibling;
+                        
+                        if (searchTerm === '' || songName.includes(searchTerm)) {
+                            item.style.display = 'flex';
+                            
+                            // Track which category this song belongs to
+                            if (categoryTitle && categoryTitle.classList.contains('category-title')) {
+                                if (!visibleSongsInCategory[categoryTitle.textContent]) {
+                                    visibleSongsInCategory[categoryTitle.textContent] = 0;
+                                }
+                                visibleSongsInCategory[categoryTitle.textContent]++;
+                            }
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+                    
+                    // Hide empty categories
+                    categoryTitles.forEach(title => {
+                        if (!visibleSongsInCategory[title.textContent]) {
+                            title.style.display = 'none';
+                        }
+                    });
+                });
+                
+                // Add click handlers for song items
+                const songItems = document.querySelectorAll('.song-item');
+                songItems.forEach(item => {
+                    item.addEventListener('click', () => {
+                        const songId = item.dataset.songId;
+                        startSong(songId);
+                    });
+                });
+            }
+            
+            // Free Play button listener
+            document.getElementById('btn-free').addEventListener('click', () => {
+                // Reset UI
+                const bees = document.querySelectorAll('.bee');
+                bees.forEach(bee => bee.remove());
+                
+                // Clear any target key styling
+                if (targetKey) {
+                    targetKey.classList.remove('target-key');
+                    targetKey = null;
+                }
+                
+                isPlaying = false;
+                currentSong = null;
+                
+                // Hide game elements
+                scoreContainer.classList.add('hidden');
+                progressContainer.classList.add('hidden');
+                noteHint.classList.add('hidden');
+                
+                // Update message
+                message.textContent = 'Free Play Mode! Click any keys to make music.';
+                
+                // Initialize audio if needed
+                if (!audioContext) {
+                    initAudio();
+                } else if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                
+                // Remove active class from song items
+                const songItems = document.querySelectorAll('.song-item');
+                songItems.forEach(item => {
+                    item.classList.remove('active');
+                });
+            });
+            
+            // Initialize piano and audio
+            createPiano();
+            setupSongDropdown();
+            
+            // Initialize audio on first interaction
+            document.body.addEventListener('click', function initOnClick() {
+                if (!audioContext) {
+                    initAudio();
+                }
+                document.body.removeEventListener('click', initOnClick);
+            }, { once: true });
+            
+            // Handle window resize for bee positioning
+            window.addEventListener('resize', () => {
+                if (isPlaying && currentSong) {
+                    showNextNote();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

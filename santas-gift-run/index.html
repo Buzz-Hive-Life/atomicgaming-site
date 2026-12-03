@@ -1,0 +1,3712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santa's Gift Run: Snowman Showdown</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-color: #5D5CDE;
+            --red-color: #D42426;
+            --green-color: #0F8A5F;
+            --snow-color: #F0F4F7;
+        }
+
+        body {
+            font-family: 'Arial Rounded MT Bold', 'Segoe UI', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            background-color: #B3E5FC;
+        }
+
+        .dark canvas {
+            background-color: #1A237E;
+        }
+
+        .control-btn {
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: rgba(93, 92, 222, 0.7);
+            color: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .super-jump-btn {
+            background-color: rgba(220, 38, 38, 0.8);
+        }
+
+        .throw-btn {
+            background-color: rgba(37, 99, 235, 0.8);
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .dark .game-container {
+            background-color: #181818;
+            color: white;
+        }
+
+        .dark .control-btn {
+            background-color: rgba(93, 92, 222, 0.9);
+        }
+
+        .dark .super-jump-btn {
+            background-color: rgba(220, 38, 38, 0.9);
+        }
+
+        .dark .throw-btn {
+            background-color: rgba(37, 99, 235, 0.9);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bounce {
+            animation: bounce 2s infinite;
+        }
+
+        .snow {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* Progress bar styling */
+        .progress-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 0.75rem;
+            background-color: #5D5CDE;
+            transition: width 0.3s ease;
+        }
+
+        .dark .progress-container {
+            background-color: #333;
+        }
+
+        /* Super jump trail animation */
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .super-jump-particle {
+            position: absolute;
+            background-color: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fadeOut 0.5s forwards;
+        }
+        
+        /* Skip level button styling */
+        .skip-level-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background-color: rgba(220, 38, 38, 0.8);
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .skip-level-btn:hover {
+            background-color: rgba(220, 38, 38, 1);
+        }
+        
+        .dark .skip-level-btn {
+            background-color: rgba(239, 68, 68, 0.8);
+        }
+        
+        .dark .skip-level-btn:hover {
+            background-color: rgba(239, 68, 68, 1);
+        }
+        
+        /* Breaking platform particle animation */
+        @keyframes platformParticleFade {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(20px); }
+        }
+        
+        .platform-particle {
+            position: absolute;
+            border-radius: 3px;
+            pointer-events: none;
+            animation: platformParticleFade 0.8s forwards;
+        }
+        
+        /* Controls hint overlay */
+        .controls-hint {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        
+        .dark .controls-hint {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Cooldown indicator */
+        .cooldown-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .cooldown-bar {
+            width: 60px;
+            height: 10px;
+            background-color: #333;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .cooldown-progress {
+            height: 100%;
+            background-color: #3B82F6;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+        
+        .dark .cooldown-indicator {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Debug indicator */
+        .version-badge {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background-color: #ff4500;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            z-index: 1000;
+        }
+        
+        /* Fall indicator styles */
+        @keyframes fallWarning {
+            0% { opacity: 0.8; }
+            50% { opacity: 0.3; }
+            100% { opacity: 0.8; }
+        }
+        
+        .falling-indicator {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fallWarning 0.5s infinite;
+            border: 2px dashed red;
+            background-color: rgba(255, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900">
+    <div class="game-container max-w-4xl mx-auto p-4">
+        <!-- Version indicator - UPDATED VERSION NUMBER -->
+        <div class="version-badge">v2023.12.11-ImprovedSleigh</div>
+        
+        <div class="flex flex-col items-center mb-4">
+            <h1 class="text-3xl font-bold text-center text-red-600 dark:text-red-400 mb-2">Santa's Gift Run</h1>
+            <p class="text-center text-gray-700 dark:text-gray-300 mb-4">Snowman Showdown Edition</p>
+            <div class="flex w-full justify-between mb-2">
+                <div id="levelInfo" class="flex items-center gap-2 text-lg font-bold">
+                    <span class="text-emerald-600 dark:text-emerald-400">Level: <span id="currentLevel">1</span>/100</span>
+                </div>
+                <div class="flex gap-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-4 bg-red-500 rounded-sm"></div>
+                        <span class="text-sm">Presents: <span id="presentCount">0</span></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-4 bg-blue-500 rounded-sm"></div>
+                        <span class="text-sm">Gems: <span id="gemCount">0</span></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-4 bg-green-500 rounded-sm"></div>
+                        <span class="text-sm">Snowmen: <span id="snowmanCount">0</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="relative">
+            <canvas id="gameCanvas" class="w-full rounded-lg border-4 border-blue-300 dark:border-blue-900 shadow-lg"></canvas>
+            
+            <!-- Cooldown indicator -->
+            <div id="cooldownIndicator" class="cooldown-indicator hidden">
+                <span>Snowball:</span>
+                <div class="cooldown-bar">
+                    <div id="cooldownProgress" class="cooldown-progress"></div>
+                </div>
+            </div>
+            
+            <!-- Skip level button -->
+            <button id="skipLevelBtn" class="skip-level-btn hidden">Skip Level</button>
+            
+            <!-- Controls hint -->
+            <div id="controlsHint" class="controls-hint">
+                Jump on rolling heads to stop them, then press F or X to pick them up
+            </div>
+            
+            <!-- Mobile controls (only shown on touch devices) -->
+            <div id="mobileControls" class="hidden absolute bottom-6 w-full px-6">
+                <div class="flex justify-between">
+                    <div class="flex gap-4">
+                        <button id="leftBtn" class="control-btn">←</button>
+                        <button id="rightBtn" class="control-btn">→</button>
+                    </div>
+                    <div class="flex gap-4">
+                        <button id="jumpBtn" class="control-btn">↑</button>
+                        <button id="superJumpBtn" class="control-btn super-jump-btn">⇧↑</button>
+                        <button id="throwBtn" class="control-btn throw-btn">❄️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="startScreen" class="absolute top-0 left-0 right-0 bottom-0 flex flex-col items-center justify-center bg-white dark:bg-gray-800 bg-opacity-90 dark:bg-opacity-90 rounded-lg">
+            <h2 class="text-2xl font-bold text-red-600 dark:text-red-400 mb-4">Santa's Gift Run</h2>
+            <p class="text-center text-gray-800 dark:text-gray-200 mb-4 px-4">
+                Help Santa collect all the presents and gems<br>for on-time delivery in 100 challenging levels!
+            </p>
+            <div class="text-center mb-6">
+                <p class="font-bold mb-2">How to play:</p>
+                <ul class="text-left space-y-2 px-6">
+                    <li>• Desktop: Arrow keys or WASD to move, Up/W/Space to jump</li>
+                    <li>• <span class="text-red-500 font-bold">Super Jump:</span> Hold Shift + Up to jump higher!</li>
+                    <li>• <span class="text-blue-500 font-bold">Throw Snowballs:</span> Press F or X to throw</li>
+                    <li>• <span class="text-green-500 font-bold">Snowman Enemies:</span></li>
+                    <li class="pl-4">- Snowman rolls his head at you - dodge or it's game over!</li>
+                    <li class="pl-4">- Jump on top of rolling heads to stop them</li>
+                    <li class="pl-4">- Press F/X near stopped heads to pick them up</li>
+                    <li class="pl-4">- Press F/X again to throw head back at snowmen</li>
+                    <li>• Break platform sections by hitting them from below</li>
+                </ul>
+                <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">If a level feels impossible, use the "Skip Level" button.</p>
+            </div>
+            <button id="startBtn" class="px-6 py-3 bg-green-500 text-white rounded-full font-bold text-lg hover:bg-green-600 transition-colors bounce">
+                Start Game
+            </button>
+        </div>
+        
+        <div id="levelCompleteScreen" class="absolute top-0 left-0 right-0 bottom-0 flex flex-col items-center justify-center bg-white dark:bg-gray-800 bg-opacity-90 dark:bg-opacity-90 rounded-lg hidden">
+            <h2 class="text-2xl font-bold text-green-500 mb-4">Level Complete!</h2>
+            <p id="levelCompleteMessage" class="text-center mb-6 px-4"></p>
+            <div class="w-full max-w-md px-4 mb-6">
+                <p class="text-center mb-2">Your Progress:</p>
+                <div class="progress-container">
+                    <div id="levelProgressBar" class="progress-bar" style="width: 1%;"></div>
+                </div>
+                <p class="text-center mt-2"><span id="progressLevel">1</span>/100 Levels</p>
+            </div>
+            <button id="nextLevelBtn" class="px-6 py-3 bg-blue-500 text-white rounded-full font-bold text-lg hover:bg-blue-600 transition-colors">
+                Next Level
+            </button>
+        </div>
+        
+        <div id="gameOverScreen" class="absolute top-0 left-0 right-0 bottom-0 flex flex-col items-center justify-center bg-white dark:bg-gray-800 bg-opacity-90 dark:bg-opacity-90 rounded-lg hidden">
+            <h2 id="gameOverTitle" class="text-2xl font-bold text-center mb-4">Game Over</h2>
+            <p id="gameOverMessage" class="text-center mb-6 px-4"></p>
+            <button id="restartLevelBtn" class="px-6 py-3 bg-blue-500 text-white rounded-full font-bold text-lg hover:bg-blue-600 transition-colors mb-2">
+                Retry Level
+            </button>
+            <button id="skipCurrentLevelBtn" class="px-6 py-3 bg-yellow-500 text-white rounded-full font-bold text-lg hover:bg-yellow-600 transition-colors mb-2">
+                Skip to Next Level
+            </button>
+            <button id="restartGameBtn" class="px-6 py-3 bg-red-500 text-white rounded-full font-bold text-lg hover:bg-red-600 transition-colors">
+                Restart Game
+            </button>
+        </div>
+        
+        <div id="gameCompleteScreen" class="absolute top-0 left-0 right-0 bottom-0 flex flex-col items-center justify-center bg-white dark:bg-gray-800 bg-opacity-90 dark:bg-opacity-90 rounded-lg hidden">
+            <h2 class="text-3xl font-bold text-center mb-4 text-yellow-500">🎄 You Win! 🎄</h2>
+            <p class="text-center mb-6 px-4 text-lg">Congratulations! You've completed all 100 levels and saved Christmas!</p>
+            <div class="flex flex-col items-center mb-6">
+                <p class="font-bold">Final Stats:</p>
+                <p>Levels Completed: 100/100</p>
+                <p>Santa is very proud of you!</p>
+            </div>
+            <button id="playAgainBtn" class="px-6 py-3 bg-green-500 text-white rounded-full font-bold text-lg hover:bg-green-600 transition-colors">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Check for dark mode
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // Snow effect
+        function createSnowflakes() {
+            const gameContainer = document.querySelector('.game-container');
+            const numSnowflakes = 30;
+            
+            const styleEl = document.createElement('style');
+            styleEl.textContent = `
+                @keyframes fall {
+                    0% { transform: translateY(-10px) translateX(0); }
+                    100% { transform: translateY(600px) translateX(30px); }
+                }
+            `;
+            document.head.appendChild(styleEl);
+            
+            for (let i = 0; i < numSnowflakes; i++) {
+                const snow = document.createElement('div');
+                snow.classList.add('snow');
+                snow.style.left = Math.random() * 100 + '%';
+                snow.style.opacity = Math.random() * 0.7 + 0.3;
+                snow.style.width = snow.style.height = Math.random() * 8 + 4 + 'px';
+                
+                const duration = Math.random() * 5 + 5;
+                const delay = Math.random() * 3;
+                snow.style.animation = `fall ${duration}s linear ${delay}s infinite`;
+                snow.style.top = '-10px';
+                
+                gameContainer.appendChild(snow);
+            }
+        }
+
+        // Enable console logging for debugging
+        const DEBUG = true;
+        function logDebug(message) {
+            if (DEBUG) console.log(`[DEBUG] ${message}`);
+        }
+
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const presentCountEl = document.getElementById('presentCount');
+        const gemCountEl = document.getElementById('gemCount');
+        const snowmanCountEl = document.getElementById('snowmanCount');
+        const currentLevelEl = document.getElementById('currentLevel');
+        const progressLevelEl = document.getElementById('progressLevel');
+        const levelProgressBar = document.getElementById('levelProgressBar');
+        const skipLevelBtn = document.getElementById('skipLevelBtn');
+        const cooldownIndicator = document.getElementById('cooldownIndicator');
+        const cooldownProgress = document.getElementById('cooldownProgress');
+        const controlsHint = document.getElementById('controlsHint');
+        
+        // Screens
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+        const gameCompleteScreen = document.getElementById('gameCompleteScreen');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const levelCompleteMessage = document.getElementById('levelCompleteMessage');
+        const mobileControls = document.getElementById('mobileControls');
+
+        // Skip level timer
+        let skipLevelTimer = 0;
+        const SKIP_LEVEL_DELAY = 30; // Show skip button after 30 seconds
+
+        // Game state
+        let gameState = 'start';
+        let gameTime = 0;
+        let currentLevel = 1;
+        const MAX_LEVELS = 100;
+        
+        // Game entities
+        let santa = {
+            x: 50, y: 50, width: 40, height: 60,
+            velX: 0, velY: 0, speed: 5,
+            grounded: false, jumping: false, facingRight: true,
+            superJumping: false, holdingSnowmanHead: false, headJumpCooldown: 0
+        };
+        
+        let sleigh = { x: 0, y: 0, width: 100, height: 50 };
+        
+        // Breaking platform particles
+        let breakParticles = [];
+
+        // Game objects
+        let platforms = [];
+        let platformSections = [];
+        let presents = [];
+        let gems = [];
+        let obstacles = [];
+        
+        // Snowman variables
+        let snowmen = [];
+        let snowmanHeads = [];
+        let totalSnowmen = 0;
+        let defeatedSnowmen = 0;
+        
+        // Snowball variables
+        let snowballs = [];
+        let snowballCooldown = 0;
+        const SNOWBALL_COOLDOWN_MAX = 45; // About 3/4 second at 60 FPS
+        const SNOWBALL_SPEED = 10;
+        let controlsHintTimer = 300; // Show for 5 seconds (60 fps * 5)
+        
+        // Platform constants
+        const SECTION_WIDTH = 30; // Width of each platform section
+        
+        // Physics constants
+        const GRAVITY = 0.8;
+        const INITIAL_FALL_VELOCITY = 10; // High velocity for falling items
+
+        // Check if device supports touch
+        const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        if (isTouchDevice) {
+            mobileControls.classList.remove('hidden');
+        }
+
+        // Set canvas size based on parent element
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const containerWidth = container.clientWidth;
+            canvas.width = containerWidth;
+            canvas.height = Math.min(containerWidth * 0.6, window.innerHeight * 0.6);
+            
+            // Redraw on resize
+            if (gameState === 'playing') {
+                drawGame();
+            } else if (gameState === 'start') {
+                // Draw welcome screen background
+                const isDark = document.documentElement.classList.contains('dark');
+                const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                
+                if (isDark) {
+                    // Night sky
+                    skyGradient.addColorStop(0, "#0D1B3B");
+                    skyGradient.addColorStop(1, "#1A237E");
+                    ctx.fillStyle = skyGradient;
+                } else {
+                    // Day sky
+                    skyGradient.addColorStop(0, "#B3E5FC");
+                    skyGradient.addColorStop(1, "#81D4FA");
+                    ctx.fillStyle = skyGradient;
+                }
+                
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // Counters
+        let presentCount = 0;
+        let gemCount = 0;
+        let totalPresents = 0;
+        let totalGems = 0;
+
+        // Controls
+        const keys = {
+            right: false,
+            left: false,
+            up: false,
+            shift: false,
+            superJump: false,
+            throw: false
+        };
+
+        // Keyboard controls
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ' || e.code === 'Space') {
+                keys.up = true;
+                // Prevent default space bar behavior
+                if (e.key === ' ' || e.code === 'Space') {
+                    e.preventDefault();
+                }
+            }
+            
+            // Track shift key for super jump
+            if (e.key === 'Shift') {
+                keys.shift = true;
+            }
+            
+            // Throw snowball with F or X
+            if (e.key === 'f' || e.key === 'F' || e.key === 'x' || e.key === 'X') {
+                keys.throw = true;
+            }
+            
+            // Set super jump state when both shift and up are pressed
+            keys.superJump = keys.shift && keys.up;
+        });
+
+        window.addEventListener('keyup', function(e) {
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ' || e.code === 'Space') keys.up = false;
+            
+            // Track shift key release
+            if (e.key === 'Shift') {
+                keys.shift = false;
+            }
+            
+            // Throw snowball release
+            if (e.key === 'f' || e.key === 'F' || e.key === 'x' || e.key === 'X') {
+                keys.throw = false;
+            }
+            
+            // Update super jump state
+            keys.superJump = keys.shift && keys.up;
+        });
+
+        // Mobile controls setup
+        document.addEventListener('DOMContentLoaded', function() {
+            if (isTouchDevice) {
+                const leftBtn = document.getElementById('leftBtn');
+                const rightBtn = document.getElementById('rightBtn');
+                const jumpBtn = document.getElementById('jumpBtn');
+                const superJumpBtn = document.getElementById('superJumpBtn');
+                const throwBtn = document.getElementById('throwBtn');
+                
+                // Make sure the buttons exist
+                if (!leftBtn || !rightBtn || !jumpBtn || !superJumpBtn || !throwBtn) {
+                    console.error("Mobile control buttons not found");
+                    return;
+                }
+
+                // LEFT BUTTON
+                leftBtn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    keys.left = true;
+                });
+                leftBtn.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    keys.left = false;
+                });
+                leftBtn.addEventListener('mousedown', function() {
+                    keys.left = true;
+                });
+                leftBtn.addEventListener('mouseup', function() {
+                    keys.left = false;
+                });
+                leftBtn.addEventListener('mouseleave', function() {
+                    keys.left = false;
+                });
+
+                // RIGHT BUTTON
+                rightBtn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    keys.right = true;
+                });
+                rightBtn.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    keys.right = false;
+                });
+                rightBtn.addEventListener('mousedown', function() {
+                    keys.right = true;
+                });
+                rightBtn.addEventListener('mouseup', function() {
+                    keys.right = false;
+                });
+                rightBtn.addEventListener('mouseleave', function() {
+                    keys.right = false;
+                });
+
+                // JUMP BUTTON
+                jumpBtn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    keys.up = true;
+                    keys.superJump = false;
+                });
+                jumpBtn.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    keys.up = false;
+                });
+                jumpBtn.addEventListener('mousedown', function() {
+                    keys.up = true;
+                    keys.superJump = false;
+                });
+                jumpBtn.addEventListener('mouseup', function() {
+                    keys.up = false;
+                });
+                jumpBtn.addEventListener('mouseleave', function() {
+                    keys.up = false;
+                });
+                
+                // SUPER JUMP BUTTON
+                superJumpBtn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    keys.superJump = true;
+                });
+                superJumpBtn.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    keys.superJump = false;
+                });
+                superJumpBtn.addEventListener('mousedown', function() {
+                    keys.superJump = true;
+                });
+                superJumpBtn.addEventListener('mouseup', function() {
+                    keys.superJump = false;
+                });
+                superJumpBtn.addEventListener('mouseleave', function() {
+                    keys.superJump = false;
+                });
+                
+                // THROW BUTTON
+                throwBtn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    keys.throw = true;
+                });
+                throwBtn.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    keys.throw = false;
+                });
+                throwBtn.addEventListener('mousedown', function() {
+                    keys.throw = true;
+                });
+                throwBtn.addEventListener('mouseup', function() {
+                    keys.throw = false;
+                });
+                throwBtn.addEventListener('mouseleave', function() {
+                    keys.throw = false;
+                });
+                
+                // Show mobile controls
+                mobileControls.classList.remove('hidden');
+            }
+        });
+
+        // Skip level button
+        skipLevelBtn.addEventListener('click', function() {
+            nextLevel();
+        });
+
+        // Create DOM-based visual effects
+
+        // Super jump particle
+        function createSuperJumpParticle(x, y) {
+            const gameContainer = document.querySelector('.game-container');
+            const canvasRect = canvas.getBoundingClientRect();
+            
+            const particleX = canvasRect.left + x;
+            const particleY = canvasRect.top + y;
+            
+            const particle = document.createElement('div');
+            particle.classList.add('super-jump-particle');
+            
+            const size = Math.random() * 8 + 4;
+            const offsetX = (Math.random() - 0.5) * 20;
+            
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            particle.style.left = `${particleX + offsetX}px`;
+            particle.style.top = `${particleY}px`;
+            
+            gameContainer.appendChild(particle);
+            
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 500);
+        }
+        
+        // Platform break particles
+        function createBreakParticles(x, y, width, height, color) {
+            const numParticles = 15;
+            
+            for (let i = 0; i < numParticles; i++) {
+                const particle = {
+                    x: x + Math.random() * width,
+                    y: y + Math.random() * (height / 2),
+                    size: Math.random() * 6 + 3,
+                    velX: (Math.random() - 0.5) * 4,
+                    velY: Math.random() * 2 + 1,
+                    color: color || "#A5F2F3",
+                    opacity: 1,
+                    life: 60
+                };
+                
+                breakParticles.push(particle);
+            }
+        }
+        
+        // Update platform break particles
+        function updateBreakParticles() {
+            for (let i = breakParticles.length - 1; i >= 0; i--) {
+                const p = breakParticles[i];
+                
+                // Apply physics
+                p.x += p.velX;
+                p.y += p.velY;
+                p.velY += 0.1; // gravity
+                p.opacity -= 1 / p.life;
+                p.life--;
+                
+                // Remove dead particles
+                if (p.life <= 0) {
+                    breakParticles.splice(i, 1);
+                }
+            }
+        }
+
+        // DOM-based platform break particles
+        function createDOMBreakParticles(x, y, width, height, color) {
+            const gameContainer = document.querySelector('.game-container');
+            const canvasRect = canvas.getBoundingClientRect();
+            const numParticles = 10;
+            
+            // Position relative to the canvas
+            const baseX = canvasRect.left + x;
+            const baseY = canvasRect.top + y;
+            
+            for (let i = 0; i < numParticles; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('platform-particle');
+                
+                // Random size and position
+                const size = Math.random() * 7 + 3;
+                const offsetX = Math.random() * width;
+                const offsetY = Math.random() * height;
+                
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${baseX + offsetX}px`;
+                particle.style.top = `${baseY + offsetY}px`;
+                particle.style.backgroundColor = color || "#A5F2F3";
+                
+                // Random animation duration
+                const duration = Math.random() * 0.5 + 0.5;
+                particle.style.animationDuration = `${duration}s`;
+                
+                gameContainer.appendChild(particle);
+                
+                // Remove particle after animation completes
+                setTimeout(() => {
+                    if (particle.parentNode) {
+                        particle.parentNode.removeChild(particle);
+                    }
+                }, duration * 1000);
+            }
+        }
+        
+        // Snowman destruction particles
+        function createSnowmanDestructionParticles(x, y) {
+            const particleCount = 20;
+            
+            // Add particles to the particle system
+            for (let i = 0; i < particleCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 2;
+                
+                const particle = {
+                    x: x,
+                    y: y,
+                    size: Math.random() * 8 + 4,
+                    velX: Math.cos(angle) * speed,
+                    velY: Math.sin(angle) * speed - 2, // Initial upward velocity
+                    color: "#FFFFFF",
+                    opacity: 1,
+                    life: 60 + Math.random() * 20
+                };
+                
+                breakParticles.push(particle);
+            }
+            
+            // Also create DOM particles for a more dramatic effect
+            createDOMBreakParticles(x - 20, y - 20, 40, 40, "#FFFFFF");
+        }
+        
+        // Visual indicator for falling objects
+        function createFallingIndicator(item) {
+            const gameContainer = document.querySelector('.game-container');
+            const canvasRect = canvas.getBoundingClientRect();
+            
+            const indicator = document.createElement('div');
+            indicator.classList.add('falling-indicator');
+            
+            // Position and size
+            const indicatorSize = Math.max(item.width, item.height) * 1.5;
+            indicator.style.width = `${indicatorSize}px`;
+            indicator.style.height = `${indicatorSize}px`;
+            indicator.style.left = `${canvasRect.left + item.x + item.width/2 - indicatorSize/2}px`;
+            indicator.style.top = `${canvasRect.top + item.y + item.height/2 - indicatorSize/2}px`;
+            
+            gameContainer.appendChild(indicator);
+            
+            // Remove after a short time
+            setTimeout(() => {
+                if (indicator.parentNode) {
+                    indicator.parentNode.removeChild(indicator);
+                }
+            }, 500);
+        }
+        
+        // Sound effects - all generated with Web Audio API
+        
+        // Breakable platform sound
+        function playBreakSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Main cracking oscillator
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.2);
+                
+                // Noise for ice particles
+                const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.2, audioCtx.sampleRate);
+                const noiseData = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < noiseBuffer.length; i++) {
+                    noiseData[i] = Math.random() * 2 - 1;
+                }
+                
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = noiseBuffer;
+                
+                // Gain for volume
+                const gainNode1 = audioCtx.createGain();
+                gainNode1.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                
+                const gainNode2 = audioCtx.createGain();
+                gainNode2.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                
+                // Connect and play
+                oscillator.connect(gainNode1);
+                gainNode1.connect(audioCtx.destination);
+                
+                noise.connect(gainNode2);
+                gainNode2.connect(audioCtx.destination);
+                
+                oscillator.start();
+                noise.start();
+                
+                oscillator.stop(audioCtx.currentTime + 0.2);
+                noise.stop(audioCtx.currentTime + 0.2);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 300);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Platform damaged sound
+        function playDamageSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Cracking sound
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(220, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.1);
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                
+                // Connect and play
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.1);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 200);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Throw snowball sound
+        function playThrowSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Whoosh sound
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                
+                // Connect and play
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.1);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 200);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Snowman throw warning sound
+        function playThrowWarningSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Warning sound - rising pitch
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.3);
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.2);
+                gainNode.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + 0.3);
+                
+                // Connect and play
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.3);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 400);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Snowman head rolling sound
+        function playRollingSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Rolling rumble - noise based
+                const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.3, audioCtx.sampleRate);
+                const noiseData = noiseBuffer.getChannelData(0);
+                
+                // Create rolling rumble pattern
+                for (let i = 0; i < noiseBuffer.length; i++) {
+                    // Modulate with sine wave for rolling effect
+                    const progress = i / noiseBuffer.length;
+                    const frequency = 20; // Roughly how many bumps in the rolling sound
+                    const modulationFactor = Math.sin(progress * Math.PI * 2 * frequency) * 0.7;
+                    
+                    // Add random noise modulated by the sine wave
+                    noiseData[i] = (Math.random() * 2 - 1) * (0.3 + modulationFactor * 0.7);
+                }
+                
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = noiseBuffer;
+                
+                // Filter to shape the noise
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 500;
+                filter.Q.value = 1;
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.03, audioCtx.currentTime + 0.3);
+                
+                // Connect and play
+                noise.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                noise.start();
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 300);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Snowman destruction sound
+        function playSnowmanDestroySound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Crumbling snow sound - noise based
+                const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.4, audioCtx.sampleRate);
+                const noiseData = noiseBuffer.getChannelData(0);
+                
+                // Create crumbling pattern
+                for (let i = 0; i < noiseBuffer.length; i++) {
+                    // Decrease amplitude over time
+                    const amplitude = 1.0 - (i / noiseBuffer.length);
+                    noiseData[i] = (Math.random() * 2 - 1) * amplitude;
+                }
+                
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = noiseBuffer;
+                
+                // Filter to shape the noise
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 800;
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                
+                // Connect and play
+                noise.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                noise.start();
+                
+                // Also play a thud
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.2);
+                
+                const thudGain = audioCtx.createGain();
+                thudGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                thudGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                
+                oscillator.connect(thudGain);
+                thudGain.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.2);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 400);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Pickup sound
+        function playPickupSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Rising notes
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                
+                // Connect and play
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.1);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 200);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+        
+        // Bounce sound
+        function playBounceSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Bouncy sound
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+                
+                // Gain for volume
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                
+                // Connect and play
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.1);
+                
+                // Clean up
+                setTimeout(() => {
+                    audioCtx.close();
+                }, 200);
+            } catch(e) {
+                console.log("Sound not supported");
+            }
+        }
+
+        // Create a sectional platform
+        function createSectionalPlatform(x, y, totalWidth, height, isIce, breakable) {
+            // Create the platform's base info
+            const platform = {
+                x: x,
+                y: y,
+                width: totalWidth,
+                height: height,
+                isIce: isIce,
+                breakable: breakable,
+                sections: [] // Reference to sections for easier logic
+            };
+            
+            // Add the platform to the platforms array
+            platforms.push(platform);
+            
+            // Create individual sections
+            const numSections = Math.max(1, Math.floor(totalWidth / SECTION_WIDTH));
+            const actualSectionWidth = totalWidth / numSections;
+            
+            for (let i = 0; i < numSections; i++) {
+                const section = {
+                    x: x + i * actualSectionWidth,
+                    y: y,
+                    width: actualSectionWidth,
+                    height: height,
+                    isIce: isIce,
+                    breakable: breakable,
+                    hits: 0,
+                    parentPlatform: platform, // Reference to parent
+                    id: Math.random().toString(36).substr(2, 9) // Unique ID
+                };
+                
+                // Add to sections array
+                platformSections.push(section);
+                platform.sections.push(section);
+            }
+            
+            return platform;
+        }
+
+        // Throw snowball
+        function throwSnowball() {
+            if (snowballCooldown <= 0) {
+                // Reset cooldown
+                snowballCooldown = SNOWBALL_COOLDOWN_MAX;
+                
+                // Show cooldown indicator
+                cooldownIndicator.classList.remove('hidden');
+                
+                // Create snowball
+                const snowball = {
+                    x: santa.x + santa.width / 2,
+                    y: santa.y + santa.height / 3,
+                    radius: 8,
+                    velX: santa.facingRight ? SNOWBALL_SPEED : -SNOWBALL_SPEED,
+                    velY: 0,
+                    active: true,
+                    isSnowmanHead: false
+                };
+                
+                snowballs.push(snowball);
+                
+                // Play throw sound
+                playThrowSound();
+                
+                // Reset holding state
+                santa.holdingSnowmanHead = false;
+            }
+        }
+        
+        // Throw snowman head
+        function throwSnowmanHead() {
+            if (snowballCooldown <= 0 && santa.holdingSnowmanHead) {
+                // Reset cooldown
+                snowballCooldown = SNOWBALL_COOLDOWN_MAX;
+                
+                // Show cooldown indicator
+                cooldownIndicator.classList.remove('hidden');
+                
+                // Create snowman head projectile
+                const head = {
+                    x: santa.x + santa.width / 2,
+                    y: santa.y + santa.height / 3,
+                    radius: 12, // Bigger than regular snowball
+                    velX: santa.facingRight ? SNOWBALL_SPEED : -SNOWBALL_SPEED,
+                    velY: 0,
+                    active: true,
+                    isSnowmanHead: true
+                };
+                
+                snowballs.push(head);
+                
+                // Play throw sound
+                playThrowSound();
+                
+                // Reset holding state
+                santa.holdingSnowmanHead = false;
+            }
+        }
+        
+        // Create a new snowman
+        function createSnowman(x, y, facingRight = true) {
+            const snowman = {
+                x: x,
+                y: y - 80, // Adjust to platform height
+                width: 50,
+                height: 80,
+                headAttached: true, // Starts with head attached
+                facingRight: facingRight,
+                rollCooldown: 120 + Math.random() * 180, // Random cooldown between rolls
+                targetX: 0, // Target X coordinate for rolling head
+                dead: false,
+                prepareRoll: false, // When preparing to roll
+                prepareTimer: 0, // Timer for preparation animation
+                platform: null, // Reference to the platform it's on
+                hitByHead: false // Flag for when hit by a snowman head
+            };
+            
+            // Find the platform the snowman is standing on
+            for (let i = 0; i < platforms.length; i++) {
+                const platform = platforms[i];
+                if (x >= platform.x && x <= platform.x + platform.width &&
+                   Math.abs((y) - platform.y) < 10) {
+                    snowman.platform = platform;
+                    break;
+                }
+            }
+            
+            snowmen.push(snowman);
+            totalSnowmen++;
+            return snowman;
+        }
+
+        // Create snowman head
+        function createSnowmanHead(snowman, targetX) {
+            // Position head in front of snowman
+            const headX = snowman.facingRight ? 
+                          snowman.x + snowman.width : 
+                          snowman.x - 24;
+            const headY = snowman.y + 20;
+            
+            // Find which platform the head starts on
+            let startPlatform = null;
+            let startSection = null;
+            
+            for (let i = 0; i < platformSections.length; i++) {
+                const section = platformSections[i];
+                if (headX >= section.x && 
+                    headX + 24 <= section.x + section.width && 
+                    Math.abs(headY + 24 - section.y) <= 5) {
+                    startSection = section;
+                    startPlatform = section.parentPlatform;
+                    break;
+                }
+            }
+            
+            // Create the head with explicit platform tracking
+            const head = {
+                x: headX,
+                y: headY,
+                width: 24,
+                height: 24,
+                radius: 12,
+                rollSpeed: snowman.facingRight ? 5 : -5,
+                rolling: true,
+                stopped: false,
+                rollingOnPlatform: true,
+                currentPlatform: startPlatform, // Track which platform it's on
+                currentSection: startSection, // Track which section it's on
+                rotationAngle: 0,
+                rollDeceleration: 0.05,
+                canBePickedUp: false,
+                hitSanta: false,
+                hitSnowman: false,
+                velY: 0,
+                falling: false
+            };
+            
+            snowmanHeads.push(head);
+            return head;
+        }
+
+        // Update snowballs
+        function updateSnowballs() {
+            // Update cooldown
+            if (snowballCooldown > 0) {
+                snowballCooldown--;
+                // Update cooldown progress bar
+                const progressPercent = ((SNOWBALL_COOLDOWN_MAX - snowballCooldown) / SNOWBALL_COOLDOWN_MAX) * 100;
+                cooldownProgress.style.width = `${progressPercent}%`;
+                
+                // Hide indicator when ready
+                if (snowballCooldown <= 0) {
+                    cooldownIndicator.classList.add('hidden');
+                }
+            }
+            
+            // Move and check collisions for each snowball
+            for (let i = snowballs.length - 1; i >= 0; i--) {
+                const ball = snowballs[i];
+                
+                // Apply velocity
+                ball.x += ball.velX;
+                ball.y += ball.velY;
+                
+                // Apply slight gravity
+                ball.velY += 0.2;
+                
+                let hitSomething = false;
+                
+                // Check collisions with platform sections
+                for (let j = platformSections.length - 1; j >= 0; j--) {
+                    const section = platformSections[j];
+                    
+                    // Circle-rectangle collision
+                    if (circleRectCollision(ball, section)) {
+                        // Snowball hit a platform section!
+                        hitSomething = true;
+                        
+                        // Only break sections if it's not a snowman head
+                        if (!ball.isSnowmanHead) {
+                            // Decrease section hit points
+                            section.hits = (section.hits || 0) + 1;
+                            
+                            // Check if section breaks
+                            if ((section.isIce && section.hits >= 1) || 
+                                (!section.isIce && section.hits >= 2)) {
+                                
+                                // Section breaks!
+                                // Play break sound
+                                playBreakSound();
+                                
+                                // Create break particles - different colors for ice vs snow
+                                const particleColor = section.isIce ? "#A5F2F3" : "#F0F4F7";
+                                createBreakParticles(section.x, section.y, section.width, section.height, particleColor);
+                                createDOMBreakParticles(section.x, section.y, section.width, section.height, particleColor);
+                                
+                                // Remember position before removing section
+                                const brokenSectionX = section.x;
+                                const brokenSectionY = section.y;
+                                const brokenSectionWidth = section.width;
+                                const brokenSectionHeight = section.height;
+                                
+                                // Remove the section
+                                platformSections.splice(j, 1);
+                                
+                                // Handle items on broken section
+                                handlePlatformBreak(brokenSectionX, brokenSectionY, brokenSectionWidth, brokenSectionHeight);
+                            } else {
+                                // Section damaged but not broken
+                                playDamageSound();
+                                
+                                // Visual cue for damage
+                                section.damaged = true;
+                                
+                                // Create a few particles for impact
+                                const particleColor = section.isIce ? "#A5F2F3" : "#F0F4F7";
+                                for (let k = 0; k < 5; k++) {
+                                    const particle = {
+                                        x: ball.x + (Math.random() - 0.5) * 10,
+                                        y: ball.y + (Math.random() - 0.5) * 10,
+                                        size: Math.random() * 4 + 2,
+                                        velX: (Math.random() - 0.5) * 2,
+                                        velY: -Math.random() * 2,
+                                        color: particleColor,
+                                        opacity: 1,
+                                        life: 30
+                                    };
+                                    breakParticles.push(particle);
+                                }
+                            }
+                        }
+                        
+                        // Remove this snowball
+                        snowballs.splice(i, 1);
+                        break;
+                    }
+                }
+                
+                // If still active, check collisions with snowmen
+                if (!hitSomething && ball.isSnowmanHead) {
+                    // Snowman heads can hit other snowmen
+                    for (let j = 0; j < snowmen.length; j++) {
+                        const snowman = snowmen[j];
+                        
+                        // Skip if snowman is already dead or this is not a snowman head
+                        if (snowman.dead || snowman.hitByHead) continue;
+                        
+                        // Check collision
+                        if (collision({
+                            x: ball.x - ball.radius,
+                            y: ball.y - ball.radius,
+                            width: ball.radius * 2,
+                            height: ball.radius * 2
+                        }, snowman)) {
+                            // Snowman hit by head!
+                            hitSomething = true;
+                            snowman.hitByHead = true;
+                            snowman.dead = true;
+                            
+                            // Create destruction particles
+                            createSnowmanDestructionParticles(
+                                snowman.x + snowman.width/2, 
+                                snowman.y + snowman.height/2
+                            );
+                            
+                            // Play destruction sound
+                            playSnowmanDestroySound();
+                            
+                            // Increment score
+                            defeatedSnowmen++;
+                            updateSnowmanCount();
+                            
+                            // Remove snowball
+                            snowballs.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+                
+                // Remove snowballs that are out of bounds or hit something
+                if (hitSomething || ball.x < 0 || ball.x > canvas.width || 
+                    ball.y < 0 || ball.y > canvas.height) {
+                    if (!hitSomething) {
+                        snowballs.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        // Update snowman heads
+        function updateSnowmanHeads() {
+            for (let i = snowmanHeads.length - 1; i >= 0; i--) {
+                const head = snowmanHeads[i];
+                
+                if (head.stopped) {
+                    // Head is stopped, check if Santa picks it up
+                    if (!head.hitSanta && !santa.holdingSnowmanHead) {
+                        const distX = Math.abs((santa.x + santa.width/2) - (head.x + head.width/2));
+                        const distY = Math.abs((santa.y + santa.height/2) - (head.y + head.height/2));
+                        
+                        if (distX < 40 && distY < 40 && keys.throw) {
+                            // Santa picks up the head
+                            santa.holdingSnowmanHead = true;
+                            snowmanHeads.splice(i, 1);
+                            playPickupSound();
+                            continue;
+                        }
+                    }
+                } else if (head.falling) {
+                    // Handle falling physics
+                    head.velY += GRAVITY;
+                    head.y += head.velY;
+                    
+                    // Continue horizontal movement while falling
+                    head.x += head.rollSpeed * 0.7; // Slow down horizontal movement when falling
+                    
+                    // Check if the head lands on a platform
+                    let landed = false;
+                    
+                    // Check all platform sections
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (head.x + head.width > section.x && 
+                            head.x < section.x + section.width &&
+                            head.velY > 0 && // Only check when falling downward
+                            head.y + head.height >= section.y && 
+                            head.y + head.height <= section.y + 15) {
+                            
+                            // Head landed on platform
+                            head.y = section.y - head.height;
+                            head.velY = 0;
+                            head.falling = false;
+                            head.rollingOnPlatform = true;
+                            head.currentSection = section;
+                            head.currentPlatform = section.parentPlatform;
+                            
+                            landed = true;
+                            playRollingSound();
+                            logDebug(`Snowman head landed on platform at y=${section.y}`);
+                            break;
+                        }
+                    }
+                    
+                    // Remove heads that fall off screen
+                    if (!landed && head.y > canvas.height) {
+                        snowmanHeads.splice(i, 1);
+                        logDebug("Snowman head fell off screen and was removed");
+                        continue;
+                    }
+                } else if (head.rolling) {
+                    // Update rotation angle for rolling animation
+                    head.rotationAngle += head.rollSpeed * 0.2;
+                    
+                    // Handle rolling physics
+                    if (head.rollingOnPlatform) {
+                        // Move the head based on roll speed
+                        head.x += head.rollSpeed;
+                        
+                        // Apply natural slowdown
+                        if (head.rollSpeed > 0) {
+                            head.rollSpeed = Math.max(0, head.rollSpeed - head.rollDeceleration);
+                        } else if (head.rollSpeed < 0) {
+                            head.rollSpeed = Math.min(0, head.rollSpeed + head.rollDeceleration);
+                        }
+                        
+                        // Check if head has naturally stopped
+                        if (Math.abs(head.rollSpeed) < 0.1) {
+                            head.stopped = true;
+                            head.canBePickedUp = true;
+                            head.rollSpeed = 0;
+                            continue;
+                        }
+                        
+                        // Check if head is still on a platform by explicitly checking all sections
+                        let stillOnPlatform = false;
+                        for (let j = 0; j < platformSections.length; j++) {
+                            const section = platformSections[j];
+                            
+                            if (head.x + head.width > section.x && 
+                                head.x < section.x + section.width &&
+                                Math.abs((head.y + head.height) - section.y) < 5) {
+                                
+                                stillOnPlatform = true;
+                                
+                                // Update section references
+                                head.currentSection = section;
+                                head.currentPlatform = section.parentPlatform;
+                                
+                                // Check if at platform edge (only if still on a platform)
+                                if (head.rollSpeed > 0 && head.x + head.width > section.x + section.width) {
+                                    // Head is about to roll off right edge
+                                    head.rollingOnPlatform = false;
+                                    head.falling = true;
+                                    head.velY = 0;
+                                    logDebug("Snowman head rolling off right edge of platform");
+                                } else if (head.rollSpeed < 0 && head.x < section.x) {
+                                    // Head is about to roll off left edge
+                                    head.rollingOnPlatform = false;
+                                    head.falling = true;
+                                    head.velY = 0;
+                                    logDebug("Snowman head rolling off left edge of platform");
+                                }
+                                
+                                break;
+                            }
+                        }
+                        
+                        if (!stillOnPlatform) {
+                            // *** IMPORTANT: Head is no longer on any platform, start falling ***
+                            head.rollingOnPlatform = false;
+                            head.falling = true;
+                            head.velY = 0;
+                            logDebug("Snowman head no longer on platform, starting to fall");
+                        }
+                    }
+                    
+                    // Check if Santa jumps on top of the head
+                    if (!head.hitSanta && santa.headJumpCooldown <= 0 && 
+                        santa.velY > 0 && // Must be falling down
+                        santa.y + santa.height >= head.y &&
+                        santa.y + santa.height <= head.y + head.height + 10 &&
+                        santa.x + santa.width > head.x &&
+                        santa.x < head.x + head.width) {
+                        
+                        // Santa jumped on the head - stop it
+                        head.stopped = true;
+                        head.canBePickedUp = true;
+                        head.rollSpeed = 0;
+                        head.rolling = false; 
+                        head.falling = false;
+                        
+                        // Make Santa bounce
+                        santa.velY = -10;
+                        santa.headJumpCooldown = 30; 
+                        
+                        playBounceSound();
+                    }
+                    
+                    // Check for collision with Santa (game over)
+                    if (!head.hitSanta && 
+                        santa.headJumpCooldown <= 0 && 
+                        collision({
+                            x: head.x,
+                            y: head.y,
+                            width: head.width,
+                            height: head.height
+                        }, santa)) {
+                        
+                        // If not jumping on top, it's game over
+                        if (!(santa.velY > 0 && santa.y + santa.height < head.y + head.height/2)) {
+                            head.hitSanta = true;
+                            gameOver("Santa was hit by a snowman's rolling head!");
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Update snowmen
+        function updateSnowmen() {
+            for (let i = snowmen.length - 1; i >= 0; i--) {
+                const snowman = snowmen[i];
+                
+                // Skip if snowman is dead
+                if (snowman.dead) {
+                    // Remove dead snowman after a delay
+                    snowmen.splice(i, 1);
+                    continue;
+                }
+                
+                // Update roll cooldown
+                if (snowman.headAttached) {
+                    // Update roll cooldown timer
+                    if (snowman.rollCooldown > 0) {
+                        snowman.rollCooldown--;
+                    }
+                    
+                    // Check if snowman should prepare to roll head
+                    if (snowman.rollCooldown <= 0 && !snowman.prepareRoll) {
+                        // Check if Santa is within the right range/direction
+                        const targetDistance = snowman.facingRight ? 
+                            (santa.x - snowman.x) : (snowman.x - santa.x);
+                            
+                        // Only roll if Santa is in the direction the snowman is facing
+                        // and at a reasonable distance
+                        if (targetDistance > 0 && targetDistance < canvas.width * 0.6) {
+                            snowman.prepareRoll = true;
+                            snowman.prepareTimer = 60; // 1 second to prepare
+                            
+                            // Play warning sound
+                            playThrowWarningSound();
+                        } else {
+                            // If Santa is too far or behind, just face the right direction
+                            snowman.facingRight = santa.x > snowman.x;
+                            // Small cooldown before checking again
+                            snowman.rollCooldown = 30;
+                        }
+                    }
+                    
+                    // Update prepare timer
+                    if (snowman.prepareRoll) {
+                        snowman.prepareTimer--;
+                        
+                        // When preparation is done, roll the head
+                        if (snowman.prepareTimer <= 0) {
+                            snowman.prepareRoll = false;
+                            snowman.headAttached = false;
+                            
+                            // Roll the head toward Santa's general direction
+                            createSnowmanHead(snowman, santa.x + santa.width/2);
+                            
+                            // Reset cooldown for next roll (longer time since has to regrow head)
+                            snowman.rollCooldown = 300 + Math.random() * 180;
+                        }
+                    }
+                } else {
+                    // When missing head, cooldown is regrow time
+                    if (snowman.rollCooldown > 0) {
+                        snowman.rollCooldown--;
+                    } else {
+                        // Regrow head
+                        snowman.headAttached = true;
+                        snowman.rollCooldown = 180 + Math.random() * 120; // Set cooldown for next roll
+                    }
+                }
+            }
+        }
+
+        // *** FIXED FUNCTION 1: Make snowman heads fall - Now includes STOPPED heads ***
+        function makeSnowmanHeadsFall(x, y, width, height) {
+            logDebug(`Checking for snowman heads in region: x=${x}, y=${y}, width=${width}, height=${height}`);
+            
+            // Expanded detection region for better coverage
+            const region = {
+                x: x - 10, // expand left
+                y: y - 5,  // expand up
+                width: width + 20, // expand right
+                height: 15 // detection height above platform
+            };
+            
+            // Check all snowman heads
+            for (let i = 0; i < snowmanHeads.length; i++) {
+                const head = snowmanHeads[i];
+                
+                // KEY FIX: Include stopped heads in check by removing the !head.stopped condition
+                if ((head.rollingOnPlatform || head.stopped) && !head.falling) {
+                    const headBottom = head.y + head.height;
+                    
+                    // Check if this head is in the broken platform region
+                    if (head.x + head.width > region.x && 
+                        head.x < region.x + region.width &&
+                        Math.abs(headBottom - y) < region.height) {
+                        
+                        // IMPORTANT: Force the head to start falling
+                        head.rollingOnPlatform = false;
+                        head.falling = true;
+                        head.velY = INITIAL_FALL_VELOCITY / 2; // Use a slightly lower velocity for smooth animation
+                        
+                        // Log the fall for debugging
+                        logDebug(`Snowman head at (${head.x}, ${head.y}) is now falling due to broken platform`);
+                        
+                        // Optionally create a visual effect at the head's position
+                        createFallingIndicator(head);
+                    }
+                }
+            }
+        }
+        
+        // Updated platform breaking function
+        function handlePlatformBreak(x, y, width, height) {
+            logDebug(`Platform broken at: x=${x}, y=${y}, width=${width}, height=${height}`);
+            
+            // Make presents, gems, and obstacles fall
+            makeItemsInRegionFall(x, y, width, height);
+            
+            // Make snowman heads fall too!
+            makeSnowmanHeadsFall(x, y, width, height);
+            
+            // Create break particles for visual effect
+            createBreakParticles(x, y, width, height);
+        }
+        
+        // Make items in region fall
+        function makeItemsInRegionFall(x, y, width, height) {
+            logDebug(`Making items fall in region: x=${x}, y=${y}, width=${width}, height=${height}`);
+            
+            // Expanded detection region
+            const region = {
+                x: x - 10,
+                y: y - 5,
+                width: width + 20,
+                height: 15
+            };
+            
+            // Check presents
+            presents.forEach(present => {
+                if (!present.collected && !present.falling) {
+                    const presentBottom = present.y + present.height;
+                    
+                    if (present.x + present.width > region.x && 
+                        present.x < region.x + region.width &&
+                        Math.abs(presentBottom - y) < region.height) {
+                        
+                        present.falling = true;
+                        present.velY = INITIAL_FALL_VELOCITY;
+                        logDebug(`Present at (${present.x},${present.y}) now falling`);
+                        createFallingIndicator(present);
+                    }
+                }
+            });
+            
+            // Check gems
+            gems.forEach(gem => {
+                if (!gem.collected && !gem.falling) {
+                    const gemBottom = gem.y + gem.height;
+                    
+                    if (gem.x + gem.width > region.x && 
+                        gem.x < region.x + region.width &&
+                        Math.abs(gemBottom - y) < region.height) {
+                        
+                        gem.falling = true;
+                        gem.velY = INITIAL_FALL_VELOCITY;
+                        logDebug(`Gem at (${gem.x},${gem.y}) now falling`);
+                        createFallingIndicator(gem);
+                    }
+                }
+            });
+            
+            // Check obstacles
+            obstacles.forEach(obstacle => {
+                if (!obstacle.falling) {
+                    const obstacleBottom = obstacle.y + obstacle.height;
+                    
+                    if (obstacle.x + obstacle.width > region.x && 
+                        obstacle.x < region.x + region.width &&
+                        Math.abs(obstacleBottom - y) < region.height) {
+                        
+                        obstacle.falling = true;
+                        obstacle.velY = INITIAL_FALL_VELOCITY;
+                        logDebug(`Obstacle at (${obstacle.x},${obstacle.y}) now falling`);
+                        createFallingIndicator(obstacle);
+                    }
+                }
+            });
+            
+            // Check snowmen too
+            snowmen.forEach(snowman => {
+                if (!snowman.dead) {
+                    const snowmanBottom = snowman.y + snowman.height;
+                    
+                    if (snowman.x + snowman.width > region.x && 
+                        snowman.x < region.x + region.width &&
+                        Math.abs(snowmanBottom - y) < region.height) {
+                        
+                        snowman.dead = true;
+                        createSnowmanDestructionParticles(
+                            snowman.x + snowman.width/2, 
+                            snowman.y + snowman.height/2
+                        );
+                        
+                        defeatedSnowmen++;
+                        updateSnowmanCount();
+                        playSnowmanDestroySound();
+                    }
+                }
+            });
+        }
+        
+        // *** FIXED FUNCTION 2: Stability check - Now includes STOPPED heads ***
+        function periodicStabilityCheck() {
+            logDebug("Running periodic stability check");
+            
+            // Check snowman heads
+            for (let i = 0; i < snowmanHeads.length; i++) {
+                const head = snowmanHeads[i];
+                
+                // KEY FIX: Include stopped heads in check by removing the !head.stopped condition
+                if ((head.rollingOnPlatform || head.stopped) && !head.falling) {
+                    const headBottom = head.y + head.height;
+                    
+                    // Check if this head has a platform section beneath it
+                    let supported = false;
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (head.x + head.width > section.x && 
+                            head.x < section.x + section.width &&
+                            Math.abs(headBottom - section.y) < 5) {
+                            
+                            supported = true;
+                            // Update section references
+                            head.currentSection = section;
+                            head.currentPlatform = section.parentPlatform;
+                            break;
+                        }
+                    }
+                    
+                    // If not supported, make the head fall
+                    if (!supported) {
+                        // Make stopped heads fall too
+                        head.rollingOnPlatform = false;
+                        head.falling = true; 
+                        head.velY = INITIAL_FALL_VELOCITY / 2;
+                        
+                        // Update the debug message
+                        const headState = head.stopped ? "stopped" : "rolling";
+                        logDebug(`Stability Check: ${headState} snowman head at (${head.x},${head.y}) now falling`);
+                        createFallingIndicator(head);
+                    }
+                }
+            }
+            
+            // Check presents
+            for (let i = 0; i < presents.length; i++) {
+                const present = presents[i];
+                if (!present.collected && !present.falling) {
+                    const presentBottom = present.y + present.height;
+                    
+                    // Check if present is on a platform
+                    let supported = false;
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (present.x + present.width > section.x && 
+                            present.x < section.x + section.width &&
+                            Math.abs(presentBottom - section.y) < 10) {
+                            
+                            supported = true;
+                            break;
+                        }
+                    }
+                    
+                    // If not supported, make it fall
+                    if (!supported) {
+                        present.falling = true;
+                        present.velY = INITIAL_FALL_VELOCITY;
+                        logDebug(`Stability Check: Present at (${present.x},${present.y}) now falling`);
+                        createFallingIndicator(present);
+                    }
+                }
+            }
+            
+            // Check gems
+            for (let i = 0; i < gems.length; i++) {
+                const gem = gems[i];
+                if (!gem.collected && !gem.falling) {
+                    const gemBottom = gem.y + gem.height;
+                    
+                    // Check if gem is on a platform
+                    let supported = false;
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (gem.x + gem.width > section.x && 
+                            gem.x < section.x + section.width &&
+                            Math.abs(gemBottom - section.y) < 10) {
+                            
+                            supported = true;
+                            break;
+                        }
+                    }
+                    
+                    // If not supported, make it fall
+                    if (!supported) {
+                        gem.falling = true;
+                        gem.velY = INITIAL_FALL_VELOCITY;
+                        logDebug(`Stability Check: Gem at (${gem.x},${gem.y}) now falling`);
+                        createFallingIndicator(gem);
+                    }
+                }
+            }
+            
+            // Check obstacles as well
+            for (let i = 0; i < obstacles.length; i++) {
+                const obstacle = obstacles[i];
+                if (!obstacle.falling) {
+                    const obstacleBottom = obstacle.y + obstacle.height;
+                    
+                    // Check if obstacle is on a platform
+                    let supported = false;
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (obstacle.x + obstacle.width > section.x && 
+                            obstacle.x < section.x + section.width &&
+                            Math.abs(obstacleBottom - section.y) < 10) {
+                            
+                            supported = true;
+                            break;
+                        }
+                    }
+                    
+                    // If not supported, make it fall
+                    if (!supported) {
+                        obstacle.falling = true;
+                        obstacle.velY = INITIAL_FALL_VELOCITY;
+                        logDebug(`Stability Check: Obstacle at (${obstacle.x},${obstacle.y}) now falling`);
+                        createFallingIndicator(obstacle);
+                    }
+                }
+            }
+        }
+
+        // Update falling items
+        function updateFallingItems() {
+            // Presents
+            for (let i = presents.length - 1; i >= 0; i--) {
+                const present = presents[i];
+                if (present.falling && !present.collected) {
+                    // Apply gravity
+                    present.velY += GRAVITY;
+                    present.y += present.velY;
+                    
+                    // Check if it lands on any platform
+                    let landed = false;
+                    
+                    // Check against all platform sections
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (present.x + present.width > section.x && 
+                            present.x < section.x + section.width &&
+                            present.y + present.height >= section.y && 
+                            present.y + present.height <= section.y + 15) {
+                            
+                            // Present landed on platform
+                            present.y = section.y - present.height;
+                            present.velY = 0;
+                            present.falling = false;
+                            landed = true;
+                            logDebug(`Present landed on platform at y=${section.y}`);
+                            break;
+                        }
+                    }
+                    
+                    // Remove presents that fall off screen
+                    if (!landed && present.y > canvas.height) {
+                        present.collected = true;
+                    }
+                }
+            }
+            
+            // Gems
+            for (let i = gems.length - 1; i >= 0; i--) {
+                const gem = gems[i];
+                if (gem.falling && !gem.collected) {
+                    // Apply gravity
+                    gem.velY += GRAVITY;
+                    gem.y += gem.velY;
+                    
+                    // Check if it lands on any platform
+                    let landed = false;
+                    
+                    // Check against all platform sections
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (gem.x + gem.width > section.x && 
+                            gem.x < section.x + section.width &&
+                            gem.y + gem.height >= section.y && 
+                            gem.y + gem.height <= section.y + 15) {
+                            
+                            // Gem landed on platform
+                            gem.y = section.y - gem.height;
+                            gem.velY = 0;
+                            gem.falling = false;
+                            landed = true;
+                            logDebug(`Gem landed on platform at y=${section.y}`);
+                            break;
+                        }
+                    }
+                    
+                    // Remove gems that fall off screen
+                    if (!landed && gem.y > canvas.height) {
+                        gem.collected = true;
+                    }
+                }
+            }
+            
+            // Obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obstacle = obstacles[i];
+                if (obstacle.falling) {
+                    // Apply gravity
+                    obstacle.velY += GRAVITY;
+                    obstacle.y += obstacle.velY;
+                    
+                    // Check if it lands on any platform
+                    let landed = false;
+                    
+                    // Check against all platform sections
+                    for (let j = 0; j < platformSections.length; j++) {
+                        const section = platformSections[j];
+                        
+                        if (obstacle.x + obstacle.width > section.x && 
+                            obstacle.x < section.x + section.width &&
+                            obstacle.y + obstacle.height >= section.y && 
+                            obstacle.y + obstacle.height <= section.y + 15) {
+                            
+                            // Obstacle landed on platform
+                            obstacle.y = section.y - obstacle.height;
+                            obstacle.velY = 0;
+                            obstacle.falling = false;
+                            landed = true;
+                            break;
+                        }
+                    }
+                    
+                    // Remove obstacles that fall off screen
+                    if (!landed && obstacle.y > canvas.height) {
+                        obstacles.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        // Circle to rectangle collision for snowballs
+        function circleRectCollision(circle, rect) {
+            // Find the closest point in the rectangle to the circle
+            let closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.width));
+            let closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.height));
+            
+            // Calculate the distance between the circle's center and the closest point
+            let distanceX = circle.x - closestX;
+            let distanceY = circle.y - closestY;
+            
+            // Check if the distance is less than the circle's radius
+            let distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
+            return distanceSquared < (circle.radius * circle.radius);
+        }
+
+        // Basic collision detection
+        function collision(obj1, obj2) {
+            return obj1.x < obj2.x + obj2.width &&
+                   obj1.x + obj1.width > obj2.x &&
+                   obj1.y < obj2.y + obj2.height &&
+                   obj1.y + obj1.height > obj2.y;
+        }
+
+        // Game physics update
+        function update() {
+            // Update time counter for skip level button
+            gameTime++;
+            if (gameTime > SKIP_LEVEL_DELAY * 60 && skipLevelBtn.classList.contains('hidden')) {
+                skipLevelBtn.classList.remove('hidden');
+            }
+            
+            // Fade out controls hint
+            if (controlsHintTimer > 0) {
+                controlsHintTimer--;
+                if (controlsHintTimer === 0) {
+                    controlsHint.style.opacity = '0';
+                }
+            }
+            
+            // Run stability check every 30 frames (1/2 second at 60fps)
+            if (gameTime % 30 === 0) {
+                periodicStabilityCheck();
+            }
+            
+            // Update game elements
+            updateBreakParticles();
+            updateSnowballs();
+            updateSnowmen();
+            updateSnowmanHeads();
+            updateFallingItems();
+            
+            // Decrease Santa's head jump cooldown
+            if (santa.headJumpCooldown > 0) {
+                santa.headJumpCooldown--;
+            }
+            
+            // Check if player is throwing a snowball or snowman head
+            if (keys.throw && !santa.throwingSnowball) {
+                santa.throwingSnowball = true;
+                
+                if (santa.holdingSnowmanHead) {
+                    // Throw snowman head
+                    throwSnowmanHead();
+                } else {
+                    // Throw regular snowball
+                    throwSnowball();
+                }
+            } else if (!keys.throw) {
+                santa.throwingSnowball = false;
+            }
+            
+            // Apply gravity
+            santa.velY += GRAVITY;
+            
+            // Reset grounded state
+            santa.grounded = false;
+            
+            // First move horizontally and check for collisions
+            if (keys.right) {
+                santa.velX = santa.speed;
+                santa.facingRight = true;
+            } else if (keys.left) {
+                santa.velX = -santa.speed;
+                santa.facingRight = false;
+            } else {
+                santa.velX = 0;
+            }
+            
+            // Apply horizontal velocity
+            santa.x += santa.velX;
+            
+            // Check for horizontal collisions with platform sections
+            for (let i = 0; i < platformSections.length; i++) {
+                const section = platformSections[i];
+                if (collision(santa, section)) {
+                    if (santa.velX > 0) {
+                        santa.x = section.x - santa.width;
+                    } else if (santa.velX < 0) {
+                        santa.x = section.x + section.width;
+                    }
+                }
+            }
+            
+            // Move obstacles
+            obstacles.forEach(obstacle => {
+                obstacle.x += obstacle.velX;
+                
+                // Check boundaries for moving obstacles
+                if (obstacle.velX !== 0) {
+                    // Find platform below
+                    for (let i = 0; i < platforms.length; i++) {
+                        const platform = platforms[i];
+                        if (obstacle.x + obstacle.width > platform.x && 
+                            obstacle.x < platform.x + platform.width &&
+                            Math.abs(obstacle.y + obstacle.height - platform.y) < 5) {
+                            
+                            // Reverse direction if hitting platform edge
+                            if (obstacle.x <= platform.x) {
+                                obstacle.x = platform.x;
+                                obstacle.velX = Math.abs(obstacle.velX);
+                            } else if (obstacle.x + obstacle.width >= platform.x + platform.width) {
+                                obstacle.x = platform.x + platform.width - obstacle.width;
+                                obstacle.velX = -Math.abs(obstacle.velX);
+                            }
+                            break;
+                        }
+                    }
+                }
+            });
+            
+            // Then move vertically and check for collisions
+            santa.y += santa.velY;
+            
+            // Check for vertical collisions with platform sections
+            for (let i = platformSections.length - 1; i >= 0; i--) {
+                const section = platformSections[i];
+                if (collision(santa, section)) {
+                    if (santa.velY > 0) {
+                        // Santa is falling down and landed on a platform
+                        santa.y = section.y - santa.height;
+                        santa.velY = 0;
+                        santa.grounded = true;
+                        santa.jumping = false;
+                        santa.superJumping = false;
+                    } else if (santa.velY < 0 && section.breakable) {
+                        // Santa is jumping up and hit a platform from below
+                        santa.y = section.y + section.height;
+                        santa.velY = 0;
+                        
+                        // Increment hit counter
+                        section.hits = (section.hits || 0) + 1;
+                        
+                        // Check if section breaks
+                        if ((section.isIce && section.hits >= 1) || 
+                            (!section.isIce && section.hits >= 2)) {
+                            
+                            // Play break sound
+                            playBreakSound();
+                            
+                            // Remember position before removing section
+                            const brokenSectionX = section.x;
+                            const brokenSectionY = section.y;
+                            const brokenSectionWidth = section.width;
+                            const brokenSectionHeight = section.height;
+                            
+                            // Create break particles - different colors for ice vs snow
+                            const particleColor = section.isIce ? "#A5F2F3" : "#F0F4F7";
+                            createBreakParticles(section.x, section.y, section.width, section.height, particleColor);
+                            createDOMBreakParticles(section.x, section.y, section.width, section.height, particleColor);
+                            
+                            // Remove the section
+                            platformSections.splice(i, 1);
+                            
+                            // Make items fall after removing section
+                            handlePlatformBreak(brokenSectionX, brokenSectionY, brokenSectionWidth, brokenSectionHeight);
+                        } else {
+                            // Section damaged but not broken
+                            playDamageSound();
+                            
+                            // Visual cue for damage
+                            section.damaged = true;
+                        }
+                    } else if (santa.velY < 0) {
+                        // Hit an unbreakable platform from below
+                        santa.y = section.y + section.height;
+                        santa.velY = 0;
+                    }
+                }
+            }
+            
+            // Super jump - Shift + Up for higher jump (or dedicated mobile button)
+            if (keys.superJump && santa.grounded) {
+                santa.jumping = true;
+                santa.superJumping = true;
+                santa.grounded = false;
+                santa.velY = -25; // Much higher jump power for super jump
+            }
+            // Regular jump - just press up while grounded
+            else if (keys.up && santa.grounded && !keys.superJump) {
+                santa.jumping = true;
+                santa.grounded = false;
+                santa.velY = -15; // Normal jump power
+            }
+            
+            // Create super jump particles
+            if (santa.superJumping && santa.velY < 0) {
+                // Add particles for visual effect
+                if (Math.random() < 0.3) { // Not every frame to avoid too many particles
+                    createSuperJumpParticle(
+                        santa.x + santa.width / 2,
+                        santa.y + santa.height
+                    );
+                }
+            }
+            
+            // Check collisions with presents
+            for (let i = 0; i < presents.length; i++) {
+                if (!presents[i].collected && collision(santa, presents[i])) {
+                    presents[i].collected = true;
+                    presentCount++;
+                    updateCounts();
+                }
+            }
+            
+            // Check collisions with gems
+            for (let i = 0; i < gems.length; i++) {
+                if (!gems[i].collected && collision(santa, gems[i])) {
+                    gems[i].collected = true;
+                    gemCount++;
+                    updateCounts();
+                }
+            }
+            
+            // Check collisions with obstacles
+            for (let i = 0; i < obstacles.length; i++) {
+                if (collision(santa, obstacles[i])) {
+                    gameOver("Santa hit an obstacle!");
+                    return;
+                }
+            }
+            
+            // Check collision with sleigh (win condition)
+            if (collision(santa, sleigh) && presentCount === totalPresents && gemCount === totalGems) {
+                levelComplete();
+                return;
+            }
+            
+            // Boundaries
+            if (santa.x <= 0) {
+                santa.x = 0;
+            } else if (santa.x + santa.width >= canvas.width) {
+                santa.x = canvas.width - santa.width;
+            }
+            
+            // Fall detection (game over)
+            if (santa.y > canvas.height) {
+                gameOver("Santa fell off the map!");
+            }
+        }
+
+        // Procedural level generation
+        function generateLevel(levelNum) {
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Reset timer for skip level button
+            skipLevelTimer = 0;
+            skipLevelBtn.classList.add('hidden');
+            breakParticles = [];
+            snowballs = [];
+            snowballCooldown = 0;
+            controlsHintTimer = 300;
+            controlsHint.style.opacity = '0.7';
+            
+            // Reset snowman variables
+            snowmen = [];
+            snowmanHeads = [];
+            defeatedSnowmen = 0;
+            
+            // Variables that change with level number to increase difficulty
+            const difficultyFactor = Math.min(1 + (levelNum / 40), 2.5); // Caps at 2.5x difficulty
+            
+            // More controlled platform count to ensure level is possible
+            const platformCount = Math.min(6 + Math.floor(levelNum / 7), 15);
+            const presentCount = Math.min(2 + Math.floor(levelNum / 15), 7);
+            const gemCount = Math.min(2 + Math.floor(levelNum / 12), 9);
+            const obstacleCount = Math.min(Math.floor(levelNum / 15), 6);
+            const snowmanCount = Math.min(Math.floor(levelNum / 8), 4); // More snowmen in higher levels
+            
+            // Reset collections
+            platforms = [];
+            platformSections = [];
+            presents = [];
+            gems = [];
+            obstacles = [];
+            
+            // Always have a ground platform that spans most of the width
+            createSectionalPlatform(0, height - 20, width * 0.95, 20, false, false);
+            
+            // Create a guaranteed path of platforms
+            const mainPathPlatforms = [];
+            
+            // First main platform (start)
+            const startPlatform = createSectionalPlatform(50, height - 80, width * 0.2, 20, false, true);
+            mainPathPlatforms.push(startPlatform);
+            
+            // Calculate how many platforms should be ice
+            // Increase ice platforms with level
+            const maxIcePlatforms = Math.min(Math.floor(levelNum / 5) + 2, platformCount);
+            const icePlatformCount = Math.min(maxIcePlatforms, platformCount / 2);
+            
+            // Generate main path platforms with guaranteed reachability
+            for (let i = 0; i < Math.min(platformCount - 2, 8); i++) {
+                const prevPlatform = mainPathPlatforms[i];
+                let newY, newX;
+                
+                // Ensure Y position is reachable with regular jump
+                const minJumpHeight = 60; // Minimum regular jump height
+                const maxJumpHeight = 120; // Maximum regular jump height
+                
+                newY = prevPlatform.y - (minJumpHeight + Math.random() * (maxJumpHeight - minJumpHeight));
+                newY = Math.max(height * 0.15, newY); // Don't go too high
+                
+                // Calculate a reasonable X position that's reachable
+                const jumpDistance = width * 0.15 * difficultyFactor; // How far Santa can jump
+                const minX = Math.max(0, prevPlatform.x - jumpDistance);
+                const maxX = Math.min(width - width * 0.2, prevPlatform.x + prevPlatform.width + jumpDistance);
+                newX = minX + Math.random() * (maxX - minX);
+                
+                const platformWidth = width * (0.1 + Math.random() * 0.2);
+                
+                // Decide if this is an ice platform or a regular platform
+                // Make some platforms ice (but not more than the calculated amount)
+                const isIce = Math.random() < 0.4 && 
+                              platforms.filter(p => p.isIce).length < icePlatformCount;
+                
+                const newPlatform = createSectionalPlatform(newX, newY, platformWidth, 20, isIce, true);
+                mainPathPlatforms.push(newPlatform);
+            }
+            
+            // Add some extra random platforms
+            const extraPlatformCount = Math.max(1, platformCount - mainPathPlatforms.length - 1);
+            for (let i = 0; i < extraPlatformCount; i++) {
+                // Choose a reference platform to branch from
+                const refPlatformIndex = Math.floor(Math.random() * mainPathPlatforms.length);
+                const refPlatform = mainPathPlatforms[refPlatformIndex];
+                
+                // Create a platform that's potentially reachable
+                const platformWidth = width * (0.1 + Math.random() * 0.15);
+                const platformX = Math.max(0, Math.min(width - platformWidth, 
+                                       refPlatform.x + (Math.random() - 0.5) * width * 0.4));
+                
+                // Height difference (can be above or below)
+                let platformY;
+                if (Math.random() < 0.6) {
+                    // Platform below reference (easier to reach)
+                    platformY = refPlatform.y + (40 + Math.random() * 80);
+                    platformY = Math.min(platformY, height - 50); // Don't go below ground
+                } else {
+                    // Platform above reference (require super jump)
+                    platformY = refPlatform.y - (100 + Math.random() * 60);
+                    platformY = Math.max(platformY, height * 0.1); // Don't go too high
+                }
+                
+                // Higher chance for these extra platforms to be ice
+                const isIce = Math.random() < 0.5;
+                
+                createSectionalPlatform(platformX, platformY, platformWidth, 20, isIce, true);
+            }
+            
+            // Place sleigh on a mid-high platform from the main path
+            // For the sleigh platform, create a special unbreakable platform
+            const sleighPlatformIndex = Math.floor(mainPathPlatforms.length / 2);
+            let sleighPlatform = mainPathPlatforms[Math.min(sleighPlatformIndex, mainPathPlatforms.length - 1)];
+            
+            // Make a copy of the chosen platform but make it unbreakable for the sleigh
+            const sleighPlatformX = sleighPlatform.x;
+            const sleighPlatformY = sleighPlatform.y;
+            const sleighPlatformWidth = sleighPlatform.width;
+            
+            // Find and remove the original platform and its sections
+            const platformIndex = platforms.indexOf(sleighPlatform);
+            if (platformIndex !== -1) {
+                // Remove old sections
+                const oldSections = sleighPlatform.sections;
+                for (let i = 0; i < oldSections.length; i++) {
+                    const sectionIndex = platformSections.indexOf(oldSections[i]);
+                    if (sectionIndex !== -1) {
+                        platformSections.splice(sectionIndex, 1);
+                    }
+                }
+                
+                // Remove platform
+                platforms.splice(platformIndex, 1);
+                
+                // Create replacement platform (unbreakable)
+                sleighPlatform = createSectionalPlatform(
+                    sleighPlatformX, 
+                    sleighPlatformY, 
+                    sleighPlatformWidth, 
+                    20, 
+                    false, // Not ice
+                    false  // Not breakable
+                );
+            }
+            
+            sleigh = {
+                x: sleighPlatform.x + sleighPlatform.width * 0.5 - 50,
+                y: sleighPlatform.y - 50,
+                width: 100,
+                height: 50
+            };
+            
+            // Ensure sleigh is fully on the platform
+            if (sleigh.x < sleighPlatform.x) {
+                sleigh.x = sleighPlatform.x;
+            } else if (sleigh.x + sleigh.width > sleighPlatform.x + sleighPlatform.width) {
+                sleigh.x = sleighPlatform.x + sleighPlatform.width - sleigh.width;
+            }
+            
+            // Add snowmen on some platforms
+            // Only add snowmen after level 5
+            if (levelNum >= 5) {
+                // Select platforms that are suitable for snowmen (not the sleigh platform or start platform)
+                const snowmanPlatformCandidates = platforms.filter(p => 
+                    p !== sleighPlatform && 
+                    p !== mainPathPlatforms[0] && 
+                    p.width >= 60);
+                
+                // Determine actual snowman count based on available platforms
+                const actualSnowmanCount = Math.min(snowmanCount, snowmanPlatformCandidates.length);
+                totalSnowmen = actualSnowmanCount;
+                
+                // Shuffle the candidate platforms
+                const shuffledPlatforms = [...snowmanPlatformCandidates];
+                for (let i = shuffledPlatforms.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffledPlatforms[i], shuffledPlatforms[j]] = [shuffledPlatforms[j], shuffledPlatforms[i]];
+                }
+                
+                // Place snowmen on the first actualSnowmanCount platforms
+                for (let i = 0; i < actualSnowmanCount; i++) {
+                    const platform = shuffledPlatforms[i];
+                    
+                    // Position snowman on platform
+                    const snowmanX = platform.x + Math.random() * (platform.width - 50);
+                    const snowmanY = platform.y;
+                    
+                    // Create snowman facing random direction
+                    createSnowman(snowmanX, snowmanY, Math.random() < 0.5);
+                }
+            } else {
+                totalSnowmen = 0;
+            }
+            
+            updateSnowmanCount();
+            
+            // Generate presents on accessible platforms (avoid the sleigh platform)
+            for (let i = 0; i < presentCount; i++) {
+                // Choose a platform from any platform (main path or extra)
+                let platformIdx = Math.floor(Math.random() * platforms.length);
+                let platform = platforms[platformIdx];
+                
+                // Avoid putting presents on the sleigh platform to prevent immediate completion
+                if (platform === sleighPlatform && platforms.length > 1) {
+                    do {
+                        platformIdx = Math.floor(Math.random() * platforms.length);
+                        platform = platforms[platformIdx];
+                    } while (platform === sleighPlatform);
+                }
+                
+                const presentX = platform.x + Math.random() * (platform.width - 30);
+                const presentY = platform.y - 30;
+                
+                // Create present
+                const present = {
+                    x: presentX,
+                    y: presentY,
+                    width: 30,
+                    height: 30,
+                    type: 'present',
+                    collected: false,
+                    velY: 0,
+                    falling: false
+                };
+                
+                presents.push(present);
+            }
+            
+            // Generate gems on platforms
+            for (let i = 0; i < gemCount; i++) {
+                // Choose a random platform
+                const platformIdx = Math.floor(Math.random() * platforms.length);
+                const platform = platforms[platformIdx];
+                
+                const gemX = platform.x + Math.random() * (platform.width - 20);
+                const gemY = platform.y - 20;
+                
+                // Create gem
+                const gem = {
+                    x: gemX,
+                    y: gemY,
+                    width: 20,
+                    height: 20,
+                    type: 'gem',
+                    collected: false,
+                    velY: 0,
+                    falling: false
+                };
+                
+                gems.push(gem);
+            }
+            
+            // Add obstacles in higher levels (level 10+)
+            if (levelNum >= 10) {
+                for (let i = 0; i < obstacleCount; i++) {
+                    // Choose a random platform that's not the sleigh's platform or the starting platform
+                    let platformIdx;
+                    let platform;
+                    do {
+                        platformIdx = Math.floor(Math.random() * platforms.length);
+                        platform = platforms[platformIdx];
+                    } while (platform === sleighPlatform || platform === platforms[0] || platform === mainPathPlatforms[0]);
+                    
+                    // Place obstacle in a position that doesn't block movement completely
+                    const obstacleX = platform.x + Math.random() * (platform.width - 25);
+                    const obstacleY = platform.y - 40;
+                    
+                    // Slower obstacle movement for better playability
+                    const obstacleVelX = (Math.random() - 0.5) * 2 * (levelNum > 25 ? 1.5 : 1);
+                    
+                    obstacles.push({
+                        x: obstacleX,
+                        y: obstacleY,
+                        width: 25,
+                        height: 40,
+                        velX: obstacleVelX,
+                        velY: 0,
+                        falling: false
+                    });
+                }
+            }
+            
+            // Set Santa's starting position on the first platform
+            santa.x = mainPathPlatforms[0].x + mainPathPlatforms[0].width/2 - santa.width/2;
+            santa.y = mainPathPlatforms[0].y - santa.height;
+            santa.velX = 0;
+            santa.velY = 0;
+            santa.grounded = true;
+            santa.superJumping = false;
+            santa.superJumpParticles = [];
+            santa.holdingSnowmanHead = false;
+            santa.headJumpCooldown = 0;
+            
+            // Update totals
+            totalPresents = presents.length;
+            totalGems = gems.length;
+            
+            // Run initial stability check to prevent any floating items
+            periodicStabilityCheck();
+        }
+        
+        // Update snowman count
+        function updateSnowmanCount() {
+            snowmanCountEl.textContent = defeatedSnowmen + "/" + totalSnowmen;
+        }
+
+        // Update counts
+        function updateCounts() {
+            presentCountEl.textContent = presentCount + "/" + totalPresents;
+            gemCountEl.textContent = gemCount + "/" + totalGems;
+        }
+
+        // Draw Santa
+        function drawSanta(x, y, width, height, facingRight, superJumping, throwing, holdingHead) {
+            // Super jump effect
+            if (superJumping) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(x + width/2, y + height/2, width * 0.7, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255, 215, 0, 0.3)";
+                ctx.fill();
+                ctx.restore();
+            }
+            
+            // Body (red suit)
+            ctx.fillStyle = "#D42426";
+            ctx.fillRect(x + 5, y + 15, width - 10, height - 25);
+            
+            // Head
+            ctx.fillStyle = "#FFD3B4";
+            ctx.beginPath();
+            ctx.arc(x + width/2, y + 10, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Hat
+            ctx.fillStyle = "#D42426";
+            ctx.beginPath();
+            ctx.moveTo(x + width/2 - 12, y + 10);
+            ctx.lineTo(x + width/2 + 12, y + 10);
+            ctx.lineTo(x + width/2, y - 15);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Hat pom-pom
+            ctx.fillStyle = superJumping ? "#FFD700" : "#FFFFFF"; // Gold pom-pom during super jump
+            ctx.beginPath();
+            ctx.arc(x + width/2, y - 15, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Hat brim
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(x + width/2 - 12, y + 8, 24, 5);
+            
+            // Beard
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(x + width/2, y + 15, 8, 0, Math.PI, false);
+            ctx.fill();
+            
+            // Arms - special position if throwing
+            ctx.fillStyle = "#D42426";
+            if (throwing) {
+                // Throwing position
+                if (facingRight) {
+                    // Right arm extended
+                    ctx.fillRect(x + width - 10, y + 20, 15, 6);
+                } else {
+                    // Left arm extended
+                    ctx.fillRect(x - 15, y + 20, 15, 6);
+                }
+                
+                // If holding snowman head, draw it in hand
+                if (holdingHead) {
+                    const headX = facingRight ? x + width + 5 : x - 25;
+                    const headY = y + 13;
+                    
+                    // Draw small snowman head in hand
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(headX, headY, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Eyes
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.arc(headX - 3, headY - 2, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(headX + 3, headY - 2, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Carrot nose
+                    ctx.fillStyle = '#FF8C00';
+                    ctx.beginPath();
+                    ctx.moveTo(headX, headY);
+                    ctx.lineTo(headX + (facingRight ? 6 : -6), headY + 1);
+                    ctx.lineTo(headX, headY + 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else {
+                // Normal arm position
+                const armY = y + 20;
+                ctx.fillRect(x, armY, 5, 10); // Left arm
+                ctx.fillRect(x + width - 5, armY, 5, 10); // Right arm
+                
+                // If holding snowman head, draw it on top
+                if (holdingHead) {
+                    // Position head above Santa
+                    const headX = x + width/2;
+                    const headY = y - 25;
+                    
+                    // Draw small snowman head above
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(headX, headY, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Eyes
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.arc(headX - 3, headY - 2, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(headX + 3, headY - 2, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Carrot nose
+                    ctx.fillStyle = '#FF8C00';
+                    ctx.beginPath();
+                    ctx.moveTo(headX, headY);
+                    ctx.lineTo(headX + (facingRight ? 6 : -6), headY + 1);
+                    ctx.lineTo(headX, headY + 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            
+            // Belt
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(x + 5, y + height - 30, width - 10, 5);
+            
+            // Buckle
+            ctx.fillStyle = "#FFD700";
+            ctx.fillRect(x + width/2 - 5, y + height - 30, 10, 5);
+            
+            // Legs
+            ctx.fillStyle = "#D42426";
+            ctx.fillRect(x + 10, y + height - 25, 8, 25);
+            ctx.fillRect(x + width - 18, y + height - 25, 8, 25);
+            
+            // Boots
+            ctx.fillStyle = superJumping ? "#FFD700" : "#000000"; // Gold boots during super jump
+            ctx.fillRect(x + 8, y + height - 10, 10, 10);
+            ctx.fillRect(x + width - 18, y + height - 10, 10, 10);
+            
+            // Eyes
+            ctx.fillStyle = "#000000";
+            if (facingRight) {
+                ctx.beginPath();
+                ctx.arc(x + width/2 + 4, y + 8, 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.arc(x + width/2 - 4, y + 8, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        // Draw Snowman
+        function drawSnowman(snowman) {
+            // Lower body (large snowball)
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(snowman.x + snowman.width/2, snowman.y + snowman.height - 20, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Middle body (medium snowball)
+            ctx.beginPath();
+            ctx.arc(snowman.x + snowman.width/2, snowman.y + snowman.height - 50, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Head (draw only if attached)
+            if (snowman.headAttached) {
+                // Head (smaller snowball)
+                ctx.beginPath();
+                ctx.arc(snowman.x + snowman.width/2, snowman.y + 15, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Eyes (small coal pieces)
+                ctx.fillStyle = "#333";
+                ctx.beginPath();
+                ctx.arc(snowman.x + snowman.width/2 - 4, snowman.y + 12, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(snowman.x + snowman.width/2 + 4, snowman.y + 12, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Carrot nose
+                ctx.fillStyle = "#FF8C00";
+                ctx.beginPath();
+                ctx.moveTo(snowman.x + snowman.width/2, snowman.y + 15);
+                ctx.lineTo(snowman.x + snowman.width/2 + (snowman.facingRight ? 8 : -8), snowman.y + 16);
+                ctx.lineTo(snowman.x + snowman.width/2, snowman.y + 18);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                // Draw the neck area when head is missing
+                ctx.fillStyle = "#FFFFFF";
+                ctx.beginPath();
+                ctx.arc(snowman.x + snowman.width/2, snowman.y + 25, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Arms (sticks)
+            ctx.strokeStyle = "#8B4513";
+            ctx.lineWidth = 2;
+            
+            // Left arm
+            ctx.beginPath();
+            ctx.moveTo(snowman.x + snowman.width/2 - 15, snowman.y + snowman.height - 50);
+            ctx.lineTo(snowman.x + 5, snowman.y + snowman.height - 40);
+            ctx.stroke();
+            
+            // Right arm
+            ctx.beginPath();
+            ctx.moveTo(snowman.x + snowman.width/2 + 15, snowman.y + snowman.height - 50);
+            ctx.lineTo(snowman.x + snowman.width - 5, snowman.y + snowman.height - 40);
+            ctx.stroke();
+            
+            // Draw warning indicator when preparing to roll
+            if (snowman.prepareRoll) {
+                // Pulsing red exclamation mark
+                const pulseOpacity = 0.5 + Math.sin(gameTime * 0.2) * 0.5; // Pulse between 0 and 1
+                
+                ctx.fillStyle = `rgba(255, 50, 50, ${pulseOpacity})`;
+                
+                // Exclamation mark
+                ctx.font = "bold 20px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("!", snowman.x + snowman.width/2, snowman.y - 10);
+                ctx.textAlign = "left"; // Reset alignment
+                
+                // Alert circle
+                ctx.beginPath();
+                ctx.arc(snowman.x + snowman.width/2, snowman.y - 15, 12, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, 50, 50, ${pulseOpacity})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+        
+        // Draw Snowman Head
+        function drawSnowmanHead(x, y, width, height) {
+            // Head (white snowball)
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(x + width/2, y + height/2, width/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Eyes (small coal pieces)
+            ctx.fillStyle = "#333";
+            ctx.beginPath();
+            ctx.arc(x + width/2 - width/6, y + height/2 - height/10, width/10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(x + width/2 + width/6, y + height/2 - height/10, width/10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Carrot nose
+            ctx.fillStyle = "#FF8C00";
+            ctx.beginPath();
+            ctx.moveTo(x + width/2, y + height/2);
+            ctx.lineTo(x + width/2 + width/3, y + height/2 + height/10);
+            ctx.lineTo(x + width/2, y + height/2 + height/5);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Draw Present
+        function drawPresent(x, y, width, height) {
+            // Create deterministic but varied present colors based on position
+            const colors = ["#D42426", "#0F8A5F", "#5D5CDE", "#FFD700"];
+            const colorIndex = Math.floor((x * y) % colors.length);
+            
+            // Gift box
+            ctx.fillStyle = colors[colorIndex];
+            ctx.fillRect(x, y, width, height);
+            
+            // Ribbon
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(x + width/2 - 2, y, 4, height);
+            ctx.fillRect(x, y + height/2 - 2, width, 4);
+            
+            // Bow
+            ctx.beginPath();
+            ctx.arc(x + width/2, y + height/2, 5, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFD700";
+            ctx.fill();
+        }
+
+        // Draw Gem
+        function drawGem(x, y, width, height) {
+            // Draw gem shape
+            ctx.beginPath();
+            ctx.moveTo(x + width/2, y);
+            ctx.lineTo(x + width, y + height/3);
+            ctx.lineTo(x + width/2, y + height);
+            ctx.lineTo(x, y + height/3);
+            ctx.closePath();
+            
+            // Create gradient for gem
+            const gemGradient = ctx.createLinearGradient(x, y, x + width, y + height);
+            gemGradient.addColorStop(0, "#4DD0E1");
+            gemGradient.addColorStop(0.5, "#00BCD4");
+            gemGradient.addColorStop(1, "#0097A7");
+            
+            ctx.fillStyle = gemGradient;
+            ctx.fill();
+            
+            // Highlight
+            ctx.beginPath();
+            ctx.moveTo(x + width/4, y + height/4);
+            ctx.lineTo(x + width/2, y + height/3);
+            ctx.lineTo(x + width/4, y + height/2);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+            ctx.fill();
+        }
+
+        // Draw Sleigh - IMPROVED SLEIGH CODE
+        function drawSleigh(x, y, width, height) {
+            const isDark = document.documentElement.classList.contains('dark');
+            
+            // Front curved runner
+            ctx.fillStyle = "#5D2906";
+            ctx.beginPath();
+            ctx.moveTo(x + 15, y + height);
+            ctx.quadraticCurveTo(x - 20, y + height - 15, x - 5, y + height - 35);
+            ctx.lineTo(x + 5, y + height - 35);
+            ctx.quadraticCurveTo(x + 5, y + height - 20, x + 25, y + height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Back runner
+            ctx.beginPath();
+            ctx.moveTo(x + width - 25, y + height);
+            ctx.quadraticCurveTo(x + width - 10, y + height - 15, x + width - 5, y + height - 25);
+            ctx.lineTo(x + width + 5, y + height - 25);
+            ctx.quadraticCurveTo(x + width + 15, y + height - 15, x + width + 15, y + height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Base runners
+            ctx.fillStyle = "#5D2906";
+            ctx.beginPath();
+            ctx.moveTo(x + 5, y + height);
+            ctx.lineTo(x + width + 5, y + height);
+            ctx.lineTo(x + width + 5, y + height + 5);
+            ctx.lineTo(x + 5, y + height + 5);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Main sleigh body - rich wooden base with gradient
+            const woodGradient = ctx.createLinearGradient(x, y + height/2, x, y + height);
+            woodGradient.addColorStop(0, "#8B4513");
+            woodGradient.addColorStop(1, "#5D2906");
+            ctx.fillStyle = woodGradient;
+            
+            // Curved sleigh body
+            ctx.beginPath();
+            ctx.moveTo(x + 20, y + height - 5);
+            ctx.lineTo(x + width - 10, y + height - 5);
+            // Back curve
+            ctx.quadraticCurveTo(x + width + 10, y + height - 10, x + width + 5, y + height/2 + 10);
+            // Top line
+            ctx.lineTo(x + width - 5, y + height/2);
+            ctx.lineTo(x + 20, y + height/2);
+            // Front curve
+            ctx.quadraticCurveTo(x - 5, y + height/2 + 10, x + 5, y + height - 10);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Side rails
+            ctx.strokeStyle = "#A0522D";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x + 15, y + height/2);
+            ctx.lineTo(x + width - 10, y + height/2);
+            ctx.quadraticCurveTo(x + width + 5, y + height/2 + 5, x + width, y + height/2 + 15);
+            ctx.stroke();
+            
+            // Decorative curves on side
+            ctx.strokeStyle = "#D42426"; // Red trim
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 20, y + height/2 + 10);
+            ctx.lineTo(x + width - 15, y + height/2 + 10);
+            ctx.moveTo(x + 20, y + height - 15);
+            ctx.lineTo(x + width - 15, y + height - 15);
+            ctx.stroke();
+            
+            // Gold trim accents
+            ctx.strokeStyle = "#FFD700";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x + 20, y + height/2 + 5);
+            ctx.lineTo(x + width - 15, y + height/2 + 5);
+            ctx.moveTo(x + 20, y + height - 10);
+            ctx.lineTo(x + width - 15, y + height - 10);
+            ctx.stroke();
+            
+            // Holly decoration on side
+            const hollyX = x + width - 25;
+            const hollyY = y + height/2 + 15;
+            
+            // Holly leaves
+            ctx.fillStyle = "#0F8A5F";
+            ctx.beginPath();
+            ctx.ellipse(hollyX - 5, hollyY, 6, 3, Math.PI/4, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(hollyX + 5, hollyY, 6, 3, -Math.PI/4, 0, Math.PI*2);
+            ctx.fill();
+            
+            // Holly berries
+            ctx.fillStyle = "#D42426";
+            ctx.beginPath();
+            ctx.arc(hollyX, hollyY, 2, 0, Math.PI*2);
+            ctx.fill();
+            
+            // Santa's gift bag
+            const bagGradient = ctx.createLinearGradient(
+                x + width/2, y + height/2 - 15, 
+                x + width/2, y + height/2 + 5
+            );
+            bagGradient.addColorStop(0, "#D42426");
+            bagGradient.addColorStop(1, "#AA1C1E");
+            ctx.fillStyle = bagGradient;
+            
+            ctx.beginPath();
+            ctx.ellipse(
+                x + width/2 + 10, y + height/2 - 5, 
+                width/4, height/3, 0, 0, Math.PI*2
+            );
+            ctx.fill();
+            
+            // Bag opening/rim
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(
+                x + width/2 + 10, y + height/2 - 10, 
+                width/6, height/6, 0, 0, Math.PI
+            );
+            ctx.stroke();
+            
+            // Draw several presents in the sleigh
+            drawPresent(x + 25, y + height/2 - 10, 12, 12);
+            drawPresent(x + width/3, y + height/2 - 15, 15, 15);
+            drawPresent(x + width - 40, y + height/2 - 5, 10, 10);
+            drawPresent(x + width/4, y + height/2 - 5, 8, 8);
+            
+            // Sleigh bells
+            const bellPositions = [
+                {x: x + 30, y: y + height/2 + 10},
+                {x: x + width/2, y: y + height/2 + 10},
+                {x: x + width - 40, y: y + height/2 + 10}
+            ];
+            
+            // Draw each bell
+            ctx.fillStyle = "#FFD700";
+            bellPositions.forEach(bell => {
+                ctx.beginPath();
+                ctx.arc(bell.x, bell.y, 3, 0, Math.PI*2);
+                ctx.fill();
+                
+                // Bell highlight
+                ctx.fillStyle = "#FFFFFF";
+                ctx.beginPath();
+                ctx.arc(bell.x - 1, bell.y - 1, 1, 0, Math.PI*2);
+                ctx.fill();
+                
+                ctx.fillStyle = "#FFD700";
+            });
+            
+            // Snow glitter effect
+            if (Math.random() < 0.3) {
+                for (let i = 0; i < 3; i++) {
+                    const glitterX = x + Math.random() * width;
+                    const glitterY = y + Math.random() * height/2;
+                    const glitterSize = Math.random() * 2 + 1;
+                    
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+                    ctx.beginPath();
+                    ctx.arc(glitterX, glitterY, glitterSize, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Draw Obstacle (icicle or snowball)
+        function drawObstacle(x, y, width, height) {
+            // Determine if this is an icicle or snowball based on width/height ratio
+            if (height > width) {
+                // Draw icicle
+                const icicleGradient = ctx.createLinearGradient(x, y, x, y + height);
+                icicleGradient.addColorStop(0, "#FFFFFF");
+                icicleGradient.addColorStop(1, "#A5F2F3");
+                
+                ctx.fillStyle = icicleGradient;
+                
+                // Icicle shape
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + width, y);
+                ctx.lineTo(x + width/2, y + height);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Add shine
+                ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+                ctx.beginPath();
+                ctx.moveTo(x + width/3, y);
+                ctx.lineTo(x + width/2, y);
+                ctx.lineTo(x + width/2.5, y + height/2);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                // Draw snowball
+                ctx.fillStyle = "#FFFFFF";
+                ctx.beginPath();
+                ctx.arc(x + width/2, y + height/2, width/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Add details to snowball
+                ctx.fillStyle = "#EEEEEE";
+                ctx.beginPath();
+                ctx.arc(x + width/2 - width/6, y + height/2 - height/6, width/6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Draw game elements
+        function drawGame() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background with gradient based on level
+            const isDark = document.documentElement.classList.contains('dark');
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            
+            // Change sky color slightly based on level number for variety
+            const levelHue = (currentLevel * 3) % 360;
+            
+            if (isDark) {
+                // Night sky with level-based tint
+                skyGradient.addColorStop(0, `hsl(${220 + levelHue/36}, 70%, 15%)`);
+                skyGradient.addColorStop(1, `hsl(${240 + levelHue/36}, 70%, 25%)`);
+                ctx.fillStyle = skyGradient;
+            } else {
+                // Day sky with level-based tint
+                skyGradient.addColorStop(0, `hsl(${195 + levelHue/36}, 80%, 75%)`);
+                skyGradient.addColorStop(1, `hsl(${200 + levelHue/36}, 70%, 65%)`);
+                ctx.fillStyle = skyGradient;
+            }
+            
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw level number in a corner
+            ctx.font = "bold 16px Arial";
+            ctx.fillStyle = isDark ? "#ffffff" : "#000000";
+            ctx.fillText(`Level ${currentLevel}/100`, 10, 20);
+            
+            // Draw super jump status indicator
+            if (keys.shift || keys.superJump) {
+                ctx.fillStyle = "#FFD700";
+                ctx.fillText("SUPER JUMP READY!", canvas.width - 170, 20);
+            }
+            
+            // Draw holding snowman head indicator
+            if (santa.holdingSnowmanHead) {
+                ctx.fillStyle = "#FF6B6B";
+                ctx.fillText("SNOWMAN HEAD READY!", canvas.width - 190, 40);
+            }
+            
+            // Draw skip timer indicator if active
+            if (gameTime < SKIP_LEVEL_DELAY * 60 && currentLevel > 1) {
+                const secondsLeft = Math.ceil((SKIP_LEVEL_DELAY * 60 - gameTime) / 60);
+                ctx.fillStyle = "#FF6B6B";
+                ctx.fillText(`Skip level in: ${secondsLeft}s`, canvas.width - 150, 65);
+            }
+            
+            // Draw platform sections
+            for (let i = 0; i < platformSections.length; i++) {
+                const section = platformSections[i];
+                
+                if (section.isIce) {
+                    // Draw ice section (breakable in 1 hit)
+                    const iceGradient = ctx.createLinearGradient(section.x, section.y, section.x, section.y + section.height);
+                    iceGradient.addColorStop(0, "#A5F2F3");
+                    iceGradient.addColorStop(1, "#89CFF0");
+                    ctx.fillStyle = iceGradient;
+                    ctx.fillRect(section.x, section.y, section.width, section.height);
+                    
+                    // Add ice crystal details
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+                    ctx.beginPath();
+                    for (let j = 0; j < section.width; j += 15) {
+                        const crystalHeight = 5 + Math.sin(j * 0.1) * 3;
+                        const crystalWidth = 3 + Math.cos(j * 0.2) * 1;
+                        ctx.rect(section.x + j, section.y, crystalWidth, crystalHeight);
+                    }
+                    ctx.fill();
+                    
+                    // Add thin borders between sections
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(section.x, section.y);
+                    ctx.lineTo(section.x, section.y + section.height);
+                    ctx.stroke();
+                } else {
+                    // Draw snow section (regular - breaks in 2 hits)
+                    ctx.fillStyle = "#F0F4F7";
+                    ctx.fillRect(section.x, section.y, section.width, section.height);
+                    
+                    // Add snow texture
+                    ctx.fillStyle = "#FFFFFF";
+                    // Just draw one snow mound per section
+                    ctx.beginPath();
+                    ctx.arc(section.x + section.width/2, section.y, section.width/2, 0, Math.PI, true);
+                    ctx.fill();
+                    
+                    // Add thin borders between sections
+                    ctx.strokeStyle = "rgba(200, 200, 200, 0.3)";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(section.x, section.y);
+                    ctx.lineTo(section.x, section.y + section.height);
+                    ctx.stroke();
+                }
+                
+                // Add cracks to damaged sections
+                if (section.damaged) {
+                    ctx.strokeStyle = section.isIce ? "#1A7DB7" : "#888888";
+                    ctx.lineWidth = 1;
+                    
+                    // Draw cracks
+                    const crackCount = 2 + Math.floor(Math.random() * 2);
+                    for (let j = 0; j < crackCount; j++) {
+                        const startX = section.x + j * (section.width / crackCount) + Math.random() * (section.width/4);
+                        ctx.beginPath();
+                        ctx.moveTo(startX, section.y);
+                        
+                        // Zigzag down
+                        let y = section.y;
+                        let x = startX;
+                        while (y < section.y + section.height) {
+                            x += (Math.random() - 0.5) * (section.width/4);
+                            y += 3 + Math.random() * 4;
+                            ctx.lineTo(x, y);
+                        }
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            // Draw snowmen
+            for (let i = 0; i < snowmen.length; i++) {
+                const snowman = snowmen[i];
+                if (!snowman.dead) {
+                    drawSnowman(snowman);
+                }
+            }
+            
+            // Draw snowman heads
+            for (let i = 0; i < snowmanHeads.length; i++) {
+                const head = snowmanHeads[i];
+                
+                // Save context for rotation
+                ctx.save();
+                
+                if (head.rolling && !head.stopped) {
+                    // For rolling heads, draw with rotation 
+                    ctx.translate(head.x + head.width/2, head.y + head.height/2);
+                    ctx.rotate(head.rotationAngle);
+                    drawSnowmanHead(-head.width/2, -head.height/2, head.width, head.height);
+                } else {
+                    // For stopped heads or falling heads, draw normally
+                    drawSnowmanHead(head.x, head.y, head.width, head.height);
+                }
+                
+                ctx.restore();
+            }
+            
+            // Draw break particles
+            for (let i = 0; i < breakParticles.length; i++) {
+                const p = breakParticles[i];
+                ctx.fillStyle = `rgba(${p.color === "#A5F2F3" ? "165, 242, 243" : p.color === "#FFFFFF" ? "255, 255, 255" : "240, 244, 247"}, ${p.opacity})`;
+                ctx.beginPath();
+                ctx.rect(p.x, p.y, p.size, p.size);
+                ctx.fill();
+            }
+            
+            // Draw snowballs
+            for (let i = 0; i < snowballs.length; i++) {
+                const ball = snowballs[i];
+                
+                // White snowball
+                ctx.fillStyle = "#FFFFFF";
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Add some detail
+                ctx.fillStyle = "#F0F0F0";
+                ctx.beginPath();
+                ctx.arc(ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.3, ball.radius * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // For snowman heads, add more details
+                if (ball.isSnowmanHead) {
+                    // Eyes (small coal pieces)
+                    ctx.fillStyle = "#333";
+                    ctx.beginPath();
+                    ctx.arc(ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.2, ball.radius * 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(ball.x + ball.radius * 0.3, ball.y - ball.radius * 0.2, ball.radius * 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Carrot nose
+                    ctx.fillStyle = "#FF8C00";
+                    ctx.beginPath();
+                    ctx.moveTo(ball.x, ball.y);
+                    ctx.lineTo(ball.x + (ball.velX > 0 ? ball.radius * 0.7 : -ball.radius * 0.7), ball.y + ball.radius * 0.1);
+                    ctx.lineTo(ball.x, ball.y + ball.radius * 0.2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            
+            // Draw obstacles
+            for (let i = 0; i < obstacles.length; i++) {
+                drawObstacle(obstacles[i].x, obstacles[i].y, obstacles[i].width, obstacles[i].height);
+            }
+            
+            // Draw presents
+            for (let i = 0; i < presents.length; i++) {
+                if (!presents[i].collected) {
+                    // Add visual indicator if falling
+                    if (presents[i].falling) {
+                        // Draw a highlight animation for falling presents
+                        ctx.fillStyle = "rgba(255, 255, 0, 0.3)";
+                        ctx.beginPath();
+                        ctx.arc(
+                            presents[i].x + presents[i].width/2, 
+                            presents[i].y + presents[i].height/2, 
+                            presents[i].width * 0.7, 
+                            0, Math.PI * 2
+                        );
+                        ctx.fill();
+                    }
+                    
+                    drawPresent(presents[i].x, presents[i].y, presents[i].width, presents[i].height);
+                }
+            }
+            
+            // Draw gems
+            for (let i = 0; i < gems.length; i++) {
+                if (!gems[i].collected) {
+                    // Add visual indicator if falling
+                    if (gems[i].falling) {
+                        // Draw a highlight animation for falling gems
+                        ctx.fillStyle = "rgba(0, 255, 255, 0.3)";
+                        ctx.beginPath();
+                        ctx.arc(
+                            gems[i].x + gems[i].width/2, 
+                            gems[i].y + gems[i].height/2, 
+                            gems[i].width * 0.7, 
+                            0, Math.PI * 2
+                        );
+                        ctx.fill();
+                    }
+                    
+                    drawGem(gems[i].x, gems[i].y, gems[i].width, gems[i].height);
+                }
+            }
+            
+            // Draw sleigh
+            drawSleigh(sleigh.x, sleigh.y, sleigh.width, sleigh.height);
+            
+            // Draw Santa with super jump effect and throwing animation
+            drawSanta(santa.x, santa.y, santa.width, santa.height, santa.facingRight, santa.superJumping, santa.throwingSnowball, santa.holdingSnowmanHead);
+        }
+
+        // Game initialization
+        function initGame() {
+            gameState = 'playing';
+            presentCount = 0;
+            gemCount = 0;
+            defeatedSnowmen = 0;
+            currentLevel = 1;
+            gameTime = 0;
+            
+            // Generate the first level
+            generateLevel(currentLevel);
+            
+            // Update displays
+            updateCounts();
+            currentLevelEl.textContent = currentLevel;
+            cooldownIndicator.classList.add('hidden');
+            
+            // Show controls hint
+            controlsHint.style.opacity = '0.7';
+            controlsHintTimer = 300;
+            
+            // Hide screens
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            levelCompleteScreen.style.display = 'none';
+            gameCompleteScreen.style.display = 'none';
+            
+            // Start game loop
+            gameLoop();
+        }
+
+        // Start specific level
+        function startLevel(levelNum) {
+            gameState = 'playing';
+            presentCount = 0;
+            gemCount = 0;
+            defeatedSnowmen = 0;
+            gameTime = 0;
+            
+            // Generate the level
+            generateLevel(levelNum);
+            
+            // Update displays
+            updateCounts();
+            currentLevelEl.textContent = levelNum;
+            cooldownIndicator.classList.add('hidden');
+            
+            // Show controls hint
+            controlsHint.style.opacity = '0.7';
+            controlsHintTimer = 300;
+            
+            // Hide screens
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            levelCompleteScreen.style.display = 'none';
+            gameCompleteScreen.style.display = 'none';
+            
+            // Start game loop
+            gameLoop();
+        }
+
+        // Next level
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel > MAX_LEVELS) {
+                // Player completed all levels
+                gameState = 'complete';
+                gameCompleteScreen.style.display = 'flex';
+            } else {
+                currentLevelEl.textContent = currentLevel;
+                startLevel(currentLevel);
+            }
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (gameState === 'playing') {
+                update();
+                drawGame();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Game over
+        function gameOver(reason) {
+            gameState = 'over';
+            gameOverTitle.textContent = "Game Over!";
+            gameOverTitle.className = "text-2xl font-bold text-center mb-4 text-red-500";
+            
+            let message = reason || `You collected ${presentCount}/${totalPresents} presents and ${gemCount}/${totalGems} gems before falling off the platforms.`;
+            message += `\nYou reached level ${currentLevel} out of 100.`;
+            
+            gameOverMessage.textContent = message;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // Level complete
+        function levelComplete() {
+            gameState = 'levelComplete';
+            
+            // Update level progress
+            const progressPercent = (currentLevel / MAX_LEVELS) * 100;
+            levelProgressBar.style.width = `${progressPercent}%`;
+            progressLevelEl.textContent = currentLevel;
+            
+            // Set completion message
+            let completionMsg = `Great job! You collected all ${totalPresents} presents and ${totalGems} gems and loaded them into the sleigh.`;
+            
+            // Add snowman message if there were snowmen in this level
+            if (totalSnowmen > 0) {
+                completionMsg += `\nYou defeated ${defeatedSnowmen} out of ${totalSnowmen} snowmen!`;
+            }
+            
+            levelCompleteMessage.textContent = completionMsg;
+            
+            // Check if last level
+            if (currentLevel >= MAX_LEVELS) {
+                gameCompleteScreen.style.display = 'flex';
+            } else {
+                levelCompleteScreen.style.display = 'flex';
+            }
+        }
+
+        // Initial setup tasks - resize canvas and create snowflakes
+        window.addEventListener('load', function() {
+            resizeCanvas();
+            createSnowflakes();
+        });
+
+        // Event listeners for buttons - More robust approach with multiple binding methods
+        function setupButtonListeners() {
+            console.log("Setting up button listeners");
+            
+            // Get all buttons
+            const startBtn = document.getElementById('startBtn');
+            const nextLevelBtn = document.getElementById('nextLevelBtn');
+            const restartLevelBtn = document.getElementById('restartLevelBtn');
+            const skipCurrentLevelBtn = document.getElementById('skipCurrentLevelBtn');
+            const restartGameBtn = document.getElementById('restartGameBtn');
+            const playAgainBtn = document.getElementById('playAgainBtn');
+            
+            // Add onclick attributes directly to the buttons as backup
+            if (startBtn) {
+                startBtn.onclick = function() {
+                    console.log("Start button clicked via onclick");
+                    initGame();
+                };
+                startBtn.addEventListener('click', function() {
+                    console.log("Start button clicked via addEventListener");
+                    initGame();
+                });
+            } else {
+                console.error("Start button not found!");
+            }
+            
+            // Add other button listeners
+            if (nextLevelBtn) nextLevelBtn.onclick = nextLevel;
+            if (restartLevelBtn) restartLevelBtn.onclick = function() { startLevel(currentLevel); };
+            if (skipCurrentLevelBtn) skipCurrentLevelBtn.onclick = nextLevel;
+            if (restartGameBtn) restartGameBtn.onclick = initGame;
+            if (playAgainBtn) playAgainBtn.onclick = initGame;
+        }
+        
+        // Call setup immediately
+        setupButtonListeners();
+        
+        // Also set up on load as a backup
+        window.addEventListener('load', setupButtonListeners);
+        
+        // And on DOMContentLoaded as another backup
+        document.addEventListener('DOMContentLoaded', setupButtonListeners);
+        
+        // Direct button assignment as a final fallback
+        setTimeout(function() {
+            console.log("Setting up button listeners after timeout");
+            setupButtonListeners();
+        }, 500);
+    </script>
+</body>
+</html>

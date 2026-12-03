@@ -58,6 +58,10 @@
   .play .dot{width:7px;height:7px;border-radius:99px;background:var(--honey);
              box-shadow:0 0 12px var(--honey);animation:pulse 1.7s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.35}}
+  .soon{opacity:.42;cursor:default;filter:saturate(.35)}
+  .soon:hover{transform:none;border-color:#2e2e63;box-shadow:none}
+  .soon .play{color:var(--muted)}
+  .soon .dot{background:var(--muted);box-shadow:none;animation:none}
   footer{text-align:center;margin-top:56px;color:#6d6d99;font-size:13px;line-height:1.8}
   footer a{color:var(--muted);text-decoration:none;border-bottom:1px dotted #4a4a80}
   footer a:hover{color:var(--honey)}
@@ -75,42 +79,38 @@
 
   <h2>Pick your game</h2>
   <main class="grid">
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/atomic-gaming" target="_blank" rel="noopener">
-      <div><div class="emoji">🎮</div><div class="name">ATOMIC GAMING</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
-    </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/honeycomb-drop" target="_blank" rel="noopener">
+    <a class="game" href="/honeycomb-drop/">
       <div><div class="emoji">🍯</div><div class="name">HONEYCOMB DROP</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/santas-gift-run" target="_blank" rel="noopener">
+    <a class="game" href="/santas-gift-run/">
       <div><div class="emoji">🎁</div><div class="name">SANTA'S GIFT RUN</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/buzz-hivelife" target="_blank" rel="noopener">
+    <a class="game" href="/buzz-hivelife/">
       <div><div class="emoji">🐝</div><div class="name">BUZZ HIVELIFE</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/spidey-pants-mcgregor" target="_blank" rel="noopener">
+    <a class="game" href="/spidey-pants-mcgregor/">
       <div><div class="emoji">🕷️</div><div class="name">SPIDEY-PANTS McGREGOR</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/buzz-bee-thoven" target="_blank" rel="noopener">
+    <a class="game" href="/buzz-bee-thoven/">
       <div><div class="emoji">🎵</div><div class="name">BUZZ BEE-THOVEN</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/atomic-memory-match" target="_blank" rel="noopener">
+    <a class="game" href="/atomic-memory-match/">
       <div><div class="emoji">🧠</div><div class="name">ATOMIC MEMORY MATCH</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/chess" target="_blank" rel="noopener">
+    <a class="game" href="/chess/">
       <div><div class="emoji">♟️</div><div class="name">CHESS</div></div>
       <div class="play"><span class="dot"></span>PLAY NOW</div>
     </a>
-    <a class="game" href="https://sites.google.com/atomicgaming.fun/atomicgamingfun/snakes-ladders" target="_blank" rel="noopener">
+    <div class="game soon">
       <div><div class="emoji">🐍</div><div class="name">SNAKES &amp; LADDERS</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
-    </a>
+      <div class="play"><span class="dot"></span>COMING SOON</div>
+    </div>
   </main>
 
   <footer>

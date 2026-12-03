@@ -1,0 +1,3241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spidey-Pants McGregor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: manipulation;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+        }
+        
+        /* Game Canvas */
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        /* UI Elements */
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+        
+        .score-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: min(10px, 2vw) min(15px, 3vw);
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: min(18px, 4vw);
+            color: #5D5CDE;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            pointer-events: none;
+            border: 2px solid #5D5CDE;
+        }
+        .dark .score-panel {
+            background-color: rgba(40, 40, 40, 0.8);
+            color: #8584FF;
+            border-color: #8584FF;
+        }
+        
+        /* Game Screens */
+        .game-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.9);
+            z-index: 3;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+        .dark .game-screen {
+            background-color: rgba(24, 24, 24, 0.9);
+            color: white;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Buttons */
+        .game-button {
+            display: inline-block;
+            background-color: #5D5CDE;
+            color: white;
+            font-size: min(1.5rem, 5vw);
+            padding: min(15px, 4vw) min(30px, 8vw);
+            border-radius: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 15px;
+            text-align: center;
+            border: 4px solid #4a49b8;
+            pointer-events: auto;
+            box-shadow: 0 6px 0 #3a39a8;
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-decoration: none;
+            touch-action: manipulation;
+        }
+        
+        .game-button:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #3a39a8;
+        }
+        
+        /* Animated title */
+        .game-title {
+            font-size: min(3rem, 10vw);
+            font-weight: bold;
+            color: #5D5CDE;
+            text-shadow: 3px 3px 0 #ff6b6b, 
+                         6px 6px 0 #4ecdc4;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+            text-align: center;
+            padding: 0 10px;
+        }
+        
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        
+        /* Sound control button */
+        .sound-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            color: #5D5CDE;
+            transition: all 0.2s ease;
+            z-index: 10;
+            pointer-events: auto;
+        }
+        
+        .dark .sound-button {
+            background-color: rgba(40, 40, 40, 0.8);
+            color: #8584FF;
+        }
+        
+        .sound-button:hover {
+            transform: scale(1.1);
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .dark .sound-button:hover {
+            background-color: rgba(50, 50, 50, 0.9);
+        }
+        
+        .sound-button:active {
+            transform: scale(0.95);
+        }
+        
+        /* Skip Level Button */
+        .skip-level-button {
+            position: absolute;
+            top: 20px;
+            right: 80px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            color: #5D5CDE;
+            transition: all 0.2s ease;
+            z-index: 10;
+            pointer-events: auto;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .dark .skip-level-button {
+            background-color: rgba(40, 40, 40, 0.8);
+            color: #8584FF;
+        }
+        
+        .skip-level-button:hover {
+            transform: scale(1.1);
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .dark .skip-level-button:hover {
+            background-color: rgba(50, 50, 50, 0.9);
+        }
+        
+        .skip-level-button:active {
+            transform: scale(0.95);
+        }
+        
+        /* Catch animation */
+        @keyframes gulpAnimation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes popAnimation {
+            0% { transform: scale(0); opacity: 1; }
+            80% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        
+        /* Sound indicator for debugging */
+        .sound-indicator {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            color: #5D5CDE;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        .dark .sound-indicator {
+            background-color: rgba(40, 40, 40, 0.8);
+            color: #8584FF;
+        }
+        
+        .sound-indicator.active {
+            opacity: 1;
+        }
+        
+        /* Yummy sound text animation */
+        @keyframes yummySound {
+            0% { opacity: 0; transform: scale(0.5) rotate(-5deg); }
+            20% { opacity: 1; transform: scale(1.2) rotate(5deg); }
+            40% { transform: scale(1) rotate(-3deg); }
+            60% { transform: scale(1.1) rotate(3deg); }
+            80% { transform: scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: scale(1.1) translateY(-20px); }
+        }
+        
+        .yummy-text {
+            position: absolute;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            font-weight: bold;
+            font-size: 28px;
+            color: #FF9500;
+            text-shadow: 
+                2px 2px 0 #FFF,
+                -2px -2px 0 #FFF,
+                2px -2px 0 #FFF,
+                -2px 2px 0 #FFF,
+                0 2px 0 #FFF,
+                2px 0 0 #FFF,
+                0 -2px 0 #FFF,
+                -2px 0 0 #FFF;
+            z-index: 100;
+            animation: yummySound 2s forwards;
+            opacity: 0;
+        }
+        
+        .dark .yummy-text {
+            color: #FFB700;
+        }
+        
+        /* Spider mouth animation */
+        @keyframes mouthAnimation {
+            0% { height: 0.2em; }
+            50% { height: 0.7em; }
+            100% { height: 0.2em; }
+        }
+        
+        /* Boss Health Bar */
+        .boss-health-container {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 200px;
+            height: 25px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .boss-health-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(to right, #ff3b3b, #ff5252);
+            transition: width 0.3s;
+        }
+        
+        .boss-health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.7);
+            font-size: 14px;
+        }
+        
+        /* Web projectile animation */
+        @keyframes webShot {
+            0% { transform: scale(0.3); opacity: 0.3; }
+            30% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+        
+        /* Boss warning animation */
+        @keyframes bossWarning {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        /* Boss Intro Screen */
+        #bossIntroScreen {
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+        }
+        
+        .boss-name {
+            font-size: min(3rem, 10vw);
+            color: #ff3b3b;
+            text-shadow: 3px 3px 0 #000;
+            margin-bottom: 20px;
+            animation: bossWarning 2s infinite;
+        }
+        
+        /* Boss victory screen */
+        #bossVictoryScreen {
+            background-color: rgba(0, 100, 0, 0.8);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sound Effects (Preloaded Audio) -->
+    <audio id="birdSound1" src="https://assets.mixkit.co/active_storage/sfx/212/212-preview.mp3" preload="auto"></audio>
+    <audio id="buzzSound" src="https://assets.mixkit.co/active_storage/sfx/133/133-preview.mp3" preload="auto"></audio>  
+    <audio id="catchSound" src="https://assets.mixkit.co/active_storage/sfx/564/564-preview.mp3" preload="auto"></audio>
+    <audio id="levelSound" src="https://assets.mixkit.co/active_storage/sfx/270/270-preview.mp3" preload="auto"></audio>
+    <audio id="yumSound" src="https://assets.mixkit.co/active_storage/sfx/2099/2099-preview.mp3" preload="auto"></audio>
+    <audio id="eagleCrySound" src="https://assets.mixkit.co/active_storage/sfx/2648/2648-preview.mp3" preload="auto"></audio>
+    <audio id="webShootSound" src="https://assets.mixkit.co/active_storage/sfx/2775/2775-preview.mp3" preload="auto"></audio>
+    <audio id="bossHitSound" src="https://assets.mixkit.co/active_storage/sfx/531/531-preview.mp3" preload="auto"></audio>
+    <audio id="bossDefeatSound" src="https://assets.mixkit.co/active_storage/sfx/305/305-preview.mp3" preload="auto"></audio>
+    <audio id="bossMusicSound" src="https://assets.mixkit.co/active_storage/sfx/172/172-preview.mp3" preload="auto"></audio>
+    
+    <!-- Sound indicator for debugging -->
+    <div id="soundIndicator" class="sound-indicator">Playing sound: <span id="soundName"></span></div>
+    
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+    
+    <!-- Game UI -->
+    <div class="game-ui">
+        <div class="score-panel">
+            Level: <span id="levelDisplay">1</span> | 
+            Bugs: <span id="bugsDisplay">0</span>/<span id="totalBugsDisplay">5</span>
+        </div>
+        
+        <div id="bossHealthContainer" class="boss-health-container">
+            <div id="bossHealthBar" class="boss-health-bar"></div>
+            <div id="bossHealthText" class="boss-health-text">Boss: 100%</div>
+        </div>
+        
+        <!-- Sound Control Button -->
+        <button id="soundControl" class="sound-button cursor-pointer" title="Sound Off (Click to Enable)" aria-label="Toggle Sound">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sound-on hidden">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sound-off">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+        </button>
+        
+        <!-- Skip Level Button -->
+        <button id="skipLevel" class="skip-level-button cursor-pointer" title="Skip to Next Level">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+            </svg>
+        </button>
+    </div>
+    
+    <!-- Start Screen -->
+    <div id="startScreen" class="game-screen">
+        <h1 class="game-title">Spidey-Pants McGregor</h1>
+        <p class="text-xl md:text-xl sm:text-lg text-center max-w-md mb-8 px-4" style="font-size: min(1.25rem, 5vw);">
+            Help Spidey catch the bugs that fly into his web before they escape!<br>
+            Tap or click to move Spidey to the bugs.
+        </p>
+        <div id="startGame" class="game-button">Start Game</div>
+    </div>
+    
+    <!-- Level Complete Screen -->
+    <div id="levelCompleteScreen" class="game-screen hidden">
+        <h1 class="text-4xl font-bold mb-4 text-center text-green-600 dark:text-green-400" style="font-size: min(2.25rem, 8vw);">Level Complete!</h1>
+        <p class="text-xl mb-8" style="font-size: min(1.25rem, 5vw);">Great job! All bugs caught!</p>
+        <div id="nextLevel" class="game-button">Next Level</div>
+    </div>
+    
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="game-screen hidden">
+        <h1 class="text-4xl font-bold mb-4 text-center text-red-600 dark:text-red-400" style="font-size: min(2.25rem, 8vw);">Game Over!</h1>
+        <p class="text-xl mb-8" style="font-size: min(1.25rem, 5vw);">Too many bugs escaped!</p>
+        <div id="restartGame" class="game-button">Play Again</div>
+    </div>
+    
+    <!-- Boss Intro Screen -->
+    <div id="bossIntroScreen" class="game-screen hidden">
+        <h1 class="boss-name">BOSS BATTLE</h1>
+        <h2 class="text-3xl font-bold mb-4 text-center text-yellow-400" style="font-size: min(2rem, 7vw);">The Bald Eagle</h2>
+        <p class="text-xl text-center max-w-md mb-8 px-4" style="font-size: min(1.25rem, 5vw);">
+            A fierce predator has appeared!<br>
+            Tap or click to shoot webs and defend yourself!<br>
+            Don't let it catch you!
+        </p>
+        <div id="startBossFight" class="game-button">Fight!</div>
+    </div>
+    
+    <!-- Boss Victory Screen -->
+    <div id="bossVictoryScreen" class="game-screen hidden">
+        <h1 class="text-4xl font-bold mb-4 text-center text-yellow-400" style="font-size: min(2.25rem, 8vw);">Boss Defeated!</h1>
+        <p class="text-xl mb-8 text-center" style="font-size: min(1.25rem, 5vw);">You've driven away the bald eagle!<br>Spidey-Pants lives to catch another bug!</p>
+        <div id="continueAfterBoss" class="game-button">Continue</div>
+    </div>
+    
+    <script>
+        // Simple Sound System using standard HTML5 Audio elements
+        const SoundSystem = {
+            enabled: false,
+            activeSounds: [],
+            
+            // Get audio elements
+            soundElements: {
+                bird1: document.getElementById('birdSound1'),
+                buzz: document.getElementById('buzzSound'),
+                catch: document.getElementById('catchSound'),
+                level: document.getElementById('levelSound'),
+                yum: document.getElementById('yumSound'),
+                eagleCry: document.getElementById('eagleCrySound'),
+                webShoot: document.getElementById('webShootSound'),
+                bossHit: document.getElementById('bossHitSound'),
+                bossDefeat: document.getElementById('bossDefeatSound'),
+                bossMusic: document.getElementById('bossMusicSound')
+            },
+            
+            // Set up volumes
+            init: function() {
+                try {
+                    // Set appropriate volumes
+                    this.soundElements.bird1.volume = 0.15; // Lower volume for bird sounds
+                    this.soundElements.buzz.volume = 0.2;
+                    this.soundElements.catch.volume = 0.5;
+                    this.soundElements.level.volume = 0.4;
+                    this.soundElements.yum.volume = 0.6;
+                    this.soundElements.eagleCry.volume = 0.4;
+                    this.soundElements.webShoot.volume = 0.3;
+                    this.soundElements.bossHit.volume = 0.4;
+                    this.soundElements.bossDefeat.volume = 0.6;
+                    this.soundElements.bossMusic.volume = 0.3;
+                    this.soundElements.bossMusic.loop = true;
+                    
+                    // Initialize speech synthesis if available
+                    this.speechEnabled = 'speechSynthesis' in window;
+                    
+                    if (this.speechEnabled) {
+                        // Pre-create utterances for common phrases
+                        this.utterances = {
+                            "YUM!": new SpeechSynthesisUtterance("Yum!"),
+                            "MMMM!": new SpeechSynthesisUtterance("Mmmm!"),
+                            "TASTY!": new SpeechSynthesisUtterance("Tasty!"),
+                            "NOM!": new SpeechSynthesisUtterance("Nom!"),
+                            "SLURP!": new SpeechSynthesisUtterance("Slurp!"),
+                            "GULP!": new SpeechSynthesisUtterance("Gulp!"),
+                            "CRUNCH!": new SpeechSynthesisUtterance("Crunch!"),
+                            "CHOMP!": new SpeechSynthesisUtterance("Chomp!"),
+                            "DELISH!": new SpeechSynthesisUtterance("Delish!"),
+                            "YUMMY!": new SpeechSynthesisUtterance("Yummy!"),
+                            "SCRUMPTIOUS!": new SpeechSynthesisUtterance("Scrumptious!"),
+                            "DELECTABLE!": new SpeechSynthesisUtterance("Delectable!"),
+                            "SAVORY!": new SpeechSynthesisUtterance("Savory!"),
+                            "SUCCULENT!": new SpeechSynthesisUtterance("Succulent!"),
+                            "JUICY!": new SpeechSynthesisUtterance("Juicy!"),
+                            "TENDER!": new SpeechSynthesisUtterance("Tender!"),
+                            "ZESTY!": new SpeechSynthesisUtterance("Zesty!"),
+                            "SNAPPY!": new SpeechSynthesisUtterance("Snappy!"),
+                            "CRUNCHY!": new SpeechSynthesisUtterance("Crunchy!"),
+                            "GOBBLE!": new SpeechSynthesisUtterance("Gobble!"),
+                            "NIBBLE!": new SpeechSynthesisUtterance("Nibble!"),
+                            "MUNCH!": new SpeechSynthesisUtterance("Munch!"),
+                            "SNAP!": new SpeechSynthesisUtterance("Snap!"),
+                            "HELP!": new SpeechSynthesisUtterance("Help!"),
+                            "SHOOT!": new SpeechSynthesisUtterance("Shoot!"),
+                            "GOT IT!": new SpeechSynthesisUtterance("Got it!")
+                        };
+                        
+                        // Configure all utterances for a friendlier voice
+                        for (const key in this.utterances) {
+                            const utterance = this.utterances[key];
+                            utterance.volume = 1.0;
+                            utterance.rate = 1.1;
+                            utterance.pitch = 1.2;
+                        }
+                        
+                        console.log("Speech synthesis initialized");
+                    }
+                    
+                    console.log("Simple audio system initialized");
+                    return true;
+                } catch (e) {
+                    console.error("Audio init error:", e);
+                    return false;
+                }
+            },
+            
+            // Toggle sounds on/off
+            toggle: function() {
+                this.enabled = !this.enabled;
+                console.log("Sound " + (this.enabled ? "enabled" : "disabled"));
+                
+                // Stop all sounds if disabling
+                if (!this.enabled) {
+                    this.stopAll();
+                } else {
+                    // Play a test sound when enabling
+                    setTimeout(() => this.playBirdSound(), 100);
+                }
+                
+                return this.enabled;
+            },
+            
+            // Play a bird sound
+            playBirdSound: function() {
+                if (!this.enabled) return;
+                this.play('bird1');
+            },
+            
+            // Play boss music
+            playBossMusic: function() {
+                if (!this.enabled) return;
+                
+                try {
+                    const music = this.soundElements.bossMusic;
+                    music.currentTime = 0;
+                    music.play().catch(e => {
+                        console.log(`Error playing boss music:`, e);
+                    });
+                } catch (e) {
+                    console.log("Boss music error:", e);
+                }
+            },
+            
+            // Stop boss music
+            stopBossMusic: function() {
+                try {
+                    const music = this.soundElements.bossMusic;
+                    music.pause();
+                    music.currentTime = 0;
+                } catch (e) {
+                    console.log("Error stopping boss music:", e);
+                }
+            },
+            
+            // Stop all sounds
+            stopAll: function() {
+                try {
+                    // Stop all active audio elements
+                    for (const key in this.soundElements) {
+                        const sound = this.soundElements[key];
+                        sound.pause();
+                        sound.currentTime = 0;
+                    }
+                    
+                    // Clear active sounds array
+                    this.activeSounds = [];
+                    
+                    // Cancel speech if any
+                    if (this.speechEnabled && window.speechSynthesis) {
+                        window.speechSynthesis.cancel();
+                    }
+                } catch (e) {
+                    console.log("Error stopping sounds:", e);
+                }
+            },
+            
+            // Speak text using speech synthesis
+            speak: function(text) {
+                if (!this.enabled || !this.speechEnabled) return;
+                
+                try {
+                    // Cancel any current speech
+                    window.speechSynthesis.cancel();
+                    
+                    // Use pre-created utterance if available, or create a new one
+                    const utterance = this.utterances[text] || new SpeechSynthesisUtterance(text);
+                    
+                    // Speak the text
+                    window.speechSynthesis.speak(utterance);
+                } catch (e) {
+                    console.error("Speech error:", e);
+                }
+            },
+            
+            // Play a sound by key
+            play: function(key) {
+                if (!this.enabled || !this.soundElements[key]) return;
+                
+                try {
+                    // Create a visual indicator for debugging
+                    const indicator = document.getElementById('soundIndicator');
+                    const soundName = document.getElementById('soundName');
+                    soundName.textContent = key;
+                    indicator.classList.add('active');
+                    
+                    // Clear indicator after 1 second
+                    setTimeout(() => {
+                        indicator.classList.remove('active');
+                    }, 1000);
+                    
+                    // Clone and play the sound
+                    const sound = this.soundElements[key].cloneNode();
+                    sound.volume = this.soundElements[key].volume;
+                    
+                    // Add to active sounds
+                    const soundId = Date.now() + Math.random();
+                    this.activeSounds.push({ id: soundId, element: sound });
+                    
+                    sound.play().catch(e => {
+                        console.log(`Error playing ${key} sound:`, e);
+                        // Remove from active sounds if error
+                        this.activeSounds = this.activeSounds.filter(s => s.id !== soundId);
+                    });
+                    
+                    // Clean up the cloned element when done
+                    sound.onended = () => {
+                        // Remove from active sounds
+                        this.activeSounds = this.activeSounds.filter(s => s.id !== soundId);
+                        sound.remove();
+                    };
+                } catch (e) {
+                    console.log("Sound error:", e);
+                }
+            }
+        };
+        
+        // Visual Speech System
+        const SpeechSystem = {
+            // List of speech words for the spider to say
+            speechWords: [
+                "YUM!",
+                "MMMM!",
+                "TASTY!",
+                "NOM!",
+                "SLURP!",
+                "GULP!",
+                "CRUNCH!",
+                "CHOMP!",
+                "DELISH!",
+                "YUMMY!",
+                "SCRUMPTIOUS!",
+                "DELECTABLE!",
+                "SAVORY!",
+                "SUCCULENT!",
+                "JUICY!",
+                "TENDER!",
+                "ZESTY!",
+                "SNAPPY!",
+                "CRUNCHY!",
+                "GOBBLE!",
+                "NIBBLE!",
+                "MUNCH!",
+                "SNAP!"
+            ],
+            
+            // Boss fight speech words
+            bossFightWords: [
+                "HELP!",
+                "WATCH OUT!",
+                "SHOOT!",
+                "GOT IT!",
+                "TAKE THAT!",
+                "BULLSEYE!",
+                "DIRECT HIT!",
+                "POW!",
+                "THWIP!",
+                "SPLAT!",
+                "ZAP!",
+                "BOOM!",
+                "BAM!",
+                "WHACK!"
+            ],
+            
+            // Show speech for the spider - returns the word used
+            showSpeech: function(x, y, isBossFight = false) {
+                // Get a random word from our list based on context
+                let wordList = isBossFight ? this.bossFightWords : this.speechWords;
+                const word = wordList[Math.floor(Math.random() * wordList.length)];
+                
+                // Create the text element
+                const speechText = document.createElement('div');
+                speechText.className = 'yummy-text';
+                speechText.textContent = word;
+                
+                // Position it above the spider
+                speechText.style.left = (x - 30) + 'px';
+                speechText.style.top = (y - 60) + 'px';
+                
+                // Add to document body
+                document.body.appendChild(speechText);
+                
+                // Play the appropriate sound
+                if (isBossFight) {
+                    // Don't play sound for boss fight speech
+                } else {
+                    SoundSystem.play('yum');
+                }
+                
+                // Speak the word using speech synthesis
+                SoundSystem.speak(word);
+                
+                // Remove after animation completes
+                setTimeout(() => {
+                    speechText.remove();
+                }, 2000);
+                
+                return word;
+            }
+        };
+        
+        // Dark mode detection
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+        
+        // Skip level functionality
+        function skipCurrentLevel() {
+            if (!Game || !Game.isPlaying) return;
+            
+            console.log("Skip level button pressed!");
+            
+            // Play sound
+            SoundSystem.play('level');
+            
+            // Complete current level
+            if (Game.isBossFight) {
+                console.log("Skipping boss fight");
+                // Skip boss fight
+                if (Game.boss) {
+                    // Force health to 0 and call defeat immediately
+                    Game.boss.health = 0;
+                    Game.boss.updateHealthBar();
+                    Game.boss.defeat();
+                    
+                    // In case defeat doesn't work directly, also call the game's function
+                    setTimeout(() => {
+                        if (Game.isPlaying) {
+                            Game.bossFightComplete();
+                        }
+                    }, 100);
+                }
+            } else {
+                console.log("Skipping regular level");
+                // Skip regular level
+                Game.bugsCollected = Game.bugsTotal;
+                bugsDisplay.textContent = Game.bugsCollected;
+                
+                // Force level completion
+                Game.levelComplete();
+                
+                // Show level complete screen if not already shown
+                setTimeout(() => {
+                    if (levelCompleteScreen.classList.contains('hidden')) {
+                        levelCompleteScreen.classList.remove('hidden');
+                    }
+                }, 100);
+            }
+        }
+        
+        // Game initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded - initializing game');
+            
+            // Initialize sound system separately from game logic
+            SoundSystem.init();
+            
+            // Canvas setup
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            window.addEventListener('resize', function() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                
+                // Recalculate scaling factors when screen size changes
+                if (Game && Game.isPlaying) {
+                    // Recalculate scaling factors based on new screen size
+                    Game.scalingFactors = Game.calculateScalingFactors();
+                    
+                    // Update spider size based on new scaling
+                    const baseSpiderSize = 40;
+                    Game.spider.size = baseSpiderSize * Game.scalingFactors.spider;
+                    
+                    // Adjust spider speed for new screen size
+                    Game.spider.speed = (5 + Game.level * 0.5) * Game.scalingFactors.overall;
+                    
+                    // Regenerate the web for the new screen size
+                    if (!Game.isBossFight) {
+                        Game.webPoints = Game.generateWeb();
+                    }
+                    
+                    // Update any bugs that are currently on screen
+                    Game.bugs.forEach(bug => {
+                        // Scale bug sizes
+                        if (bug.baseSize) {
+                            bug.size = bug.baseSize * Game.scalingFactors.bug;
+                        }
+                    });
+                    
+                    // Redraw environment and web
+                    Game.drawEnvironment();
+                    if (!Game.isBossFight) {
+                        Game.drawWeb();
+                    }
+                    
+                    // Update boss size if in boss fight
+                    if (Game.isBossFight && Game.boss) {
+                        Game.boss.width = 120 * Game.scalingFactors.overall;
+                        Game.boss.height = 80 * Game.scalingFactors.overall;
+                    }
+                }
+            });
+            
+            // UI elements
+            const levelDisplay = document.getElementById('levelDisplay');
+            const bugsDisplay = document.getElementById('bugsDisplay');
+            const totalBugsDisplay = document.getElementById('totalBugsDisplay');
+            const bossHealthContainer = document.getElementById('bossHealthContainer');
+            const bossHealthBar = document.getElementById('bossHealthBar');
+            const bossHealthText = document.getElementById('bossHealthText');
+            
+            // Game screens
+            const startScreen = document.getElementById('startScreen');
+            const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const bossIntroScreen = document.getElementById('bossIntroScreen');
+            const bossVictoryScreen = document.getElementById('bossVictoryScreen');
+            
+            // Sound control
+            const soundControl = document.getElementById('soundControl');
+            const soundOnIcon = soundControl.querySelector('.sound-on');
+            const soundOffIcon = soundControl.querySelector('.sound-off');
+            
+            // Particle system for effects
+            const ParticleSystem = {
+                particles: [],
+                
+                createParticle: function(x, y, color, size, duration, velocity) {
+                    return {
+                        x: x,
+                        y: y,
+                        color: color,
+                        size: size || 10,
+                        startSize: size || 10,
+                        startTime: performance.now(),
+                        duration: duration || 1000,
+                        velocity: velocity || { x: 0, y: 0 },
+                        alpha: 1
+                    };
+                },
+                
+                addCatchEffect: function(x, y, color) {
+                    // Create a burst of particles
+                    const numParticles = 12;
+                    const colors = [color, '#FFFFFF', '#FFEB3B', '#FFC107'];
+                    
+                    for (let i = 0; i < numParticles; i++) {
+                        const angle = (Math.PI * 2 / numParticles) * i;
+                        const speed = 2 + Math.random() * 3;
+                        const size = 5 + Math.random() * 10;
+                        const duration = 500 + Math.random() * 500;
+                        
+                        this.particles.push(this.createParticle(
+                            x,
+                            y,
+                            colors[Math.floor(Math.random() * colors.length)],
+                            size,
+                            duration,
+                            {
+                                x: Math.cos(angle) * speed,
+                                y: Math.sin(angle) * speed
+                            }
+                        ));
+                    }
+                    
+                    // Add text popup
+                    this.particles.push({
+                        x: x,
+                        y: y - 20,
+                        text: "+1",
+                        color: "#FFEB3B",
+                        size: 20,
+                        startTime: performance.now(),
+                        duration: 1000,
+                        velocity: { x: 0, y: -2 },
+                        alpha: 1
+                    });
+                },
+                
+                addHitEffect: function(x, y, color) {
+                    // Create a burst of particles for web hit
+                    const numParticles = 15;
+                    const colors = [color, '#FFFFFF', '#E0E0E0', '#CCCCCC'];
+                    
+                    for (let i = 0; i < numParticles; i++) {
+                        const angle = (Math.PI * 2 / numParticles) * i;
+                        const speed = 3 + Math.random() * 4;
+                        const size = 4 + Math.random() * 8;
+                        const duration = 400 + Math.random() * 300;
+                        
+                        this.particles.push(this.createParticle(
+                            x,
+                            y,
+                            colors[Math.floor(Math.random() * colors.length)],
+                            size,
+                            duration,
+                            {
+                                x: Math.cos(angle) * speed,
+                                y: Math.sin(angle) * speed
+                            }
+                        ));
+                    }
+                    
+                    // Add damage text popup
+                    this.particles.push({
+                        x: x,
+                        y: y - 30,
+                        text: "HIT!",
+                        color: "#FF3030",
+                        size: 25,
+                        startTime: performance.now(),
+                        duration: 800,
+                        velocity: { x: 0, y: -3 },
+                        alpha: 1
+                    });
+                },
+                
+                update: function(timestamp) {
+                    for (let i = this.particles.length - 1; i >= 0; i--) {
+                        const p = this.particles[i];
+                        const elapsed = timestamp - p.startTime;
+                        
+                        // Remove expired particles
+                        if (elapsed >= p.duration) {
+                            this.particles.splice(i, 1);
+                            continue;
+                        }
+                        
+                        // Update position
+                        p.x += p.velocity.x;
+                        p.y += p.velocity.y;
+                        
+                        // Calculate alpha and size based on lifecycle
+                        const progress = elapsed / p.duration;
+                        p.alpha = 1 - progress;
+                        
+                        if (p.startSize) {
+                            p.size = p.startSize * (1 - progress * 0.5);
+                        }
+                    }
+                },
+                
+                draw: function(ctx) {
+                    ctx.save();
+                    
+                    this.particles.forEach(p => {
+                        ctx.globalAlpha = p.alpha;
+                        
+                        if (p.text) {
+                            // Draw text particle
+                            ctx.font = `bold ${p.size}px Arial`;
+                            ctx.fillStyle = p.color;
+                            ctx.textAlign = 'center';
+                            ctx.fillText(p.text, p.x, p.y);
+                        } else {
+                            // Draw normal particle
+                            ctx.fillStyle = p.color;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    });
+                    
+                    ctx.restore();
+                }
+            };
+            
+            // Web Projectile System
+            const WebProjectileSystem = {
+                projectiles: [],
+                webSvg: null,
+                
+                // Initialize web system
+                init: function() {
+                    // Create web SVG
+                    this.webSvg = createWebSvg();
+                    return true;
+                },
+                
+                // Shoot a web projectile
+                shootWeb: function(startX, startY, targetX, targetY) {
+                    // Calculate direction and distance
+                    const dx = targetX - startX;
+                    const dy = targetY - startY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // Normalize direction vector
+                    const dirX = dx / distance;
+                    const dirY = dy / distance;
+                    
+                    // Create web projectile
+                    const web = {
+                        x: startX,
+                        y: startY,
+                        dirX: dirX,
+                        dirY: dirY,
+                        speed: 12, // Web travel speed
+                        width: 20,
+                        height: 20,
+                        rotation: Math.atan2(dy, dx),
+                        startTime: performance.now(),
+                        isActive: true
+                    };
+                    
+                    this.projectiles.push(web);
+                    
+                    // Play web shoot sound
+                    SoundSystem.play('webShoot');
+                    
+                    return web;
+                },
+                
+                // Update all web projectiles
+                update: function() {
+                    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+                        const web = this.projectiles[i];
+                        
+                        // Move web projectile
+                        web.x += web.dirX * web.speed;
+                        web.y += web.dirY * web.speed;
+                        
+                        // Check if web is out of bounds
+                        if (web.x < 0 || web.x > canvas.width || 
+                            web.y < 0 || web.y > canvas.height) {
+                            this.projectiles.splice(i, 1);
+                            continue;
+                        }
+                        
+                        // Check for collision with boss
+                        if (Game.boss && Game.boss.isActive) {
+                            // Create a slightly smaller hitbox for more accurate hits
+                            const bossHitbox = {
+                                x: Game.boss.x + Game.boss.width * 0.2,
+                                y: Game.boss.y + Game.boss.height * 0.2,
+                                width: Game.boss.width * 0.6,
+                                height: Game.boss.height * 0.6
+                            };
+                            
+                            if (web.x >= bossHitbox.x && 
+                                web.x <= bossHitbox.x + bossHitbox.width &&
+                                web.y >= bossHitbox.y && 
+                                web.y <= bossHitbox.y + bossHitbox.height) {
+                                
+                                // Web hit the boss!
+                                this.projectiles.splice(i, 1);
+                                
+                                // Add hit effect
+                                ParticleSystem.addHitEffect(web.x, web.y, "#FFFFFF");
+                                
+                                // Play hit sound
+                                SoundSystem.play('bossHit');
+                                
+                                // Damage the boss
+                                Game.boss.takeDamage(10); // Each web does 10 damage
+                                
+                                // Make spider say something
+                                SpeechSystem.showSpeech(Game.spider.x, Game.spider.y, true);
+                                
+                                continue;
+                            }
+                        }
+                    }
+                },
+                
+                // Draw all web projectiles
+                draw: function(ctx) {
+                    this.projectiles.forEach(web => {
+                        ctx.save();
+                        
+                        // Position and rotate
+                        ctx.translate(web.x, web.y);
+                        ctx.rotate(web.rotation);
+                        
+                        // Draw web
+                        const elapsed = performance.now() - web.startTime;
+                        const scale = Math.min(1, elapsed / 100); // Growing animation
+                        
+                        ctx.scale(scale, scale);
+                        
+                        // Draw the web image
+                        const webSize = 30;
+                        ctx.drawImage(this.webSvg, -webSize/2, -webSize/2, webSize, webSize);
+                        
+                        ctx.restore();
+                    });
+                }
+            };
+            
+            // Create web SVG image
+            function createWebSvg() {
+                const svgString = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50">
+                    <path d="M25,2 C25,25 25,25 48,25 C25,25 25,25 25,48 C25,25 25,25 2,25 C25,25 25,25 25,2 Z" fill="white" stroke="rgba(200,200,200,0.8)" stroke-width="1"/>
+                    <circle cx="25" cy="25" r="5" fill="white"/>
+                    <path d="M7,7 L43,43 M7,43 L43,7" stroke="rgba(200,200,200,0.8)" stroke-width="1"/>
+                </svg>`;
+                
+                const blob = new Blob([svgString], {type: 'image/svg+xml'});
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.src = url;
+                return img;
+            }
+            
+            // Boss Class
+            class Boss {
+                constructor(level) {
+                    // Basic properties
+                    this.type = "Eagle";
+                    this.level = level;
+                    this.health = 100 + (level - 10) * 20; // More health in higher levels
+                    this.maxHealth = this.health;
+                    this.isActive = true;
+                    this.damage = 10 + (level - 10) * 2; // Boss gets stronger at higher levels
+                    
+                    // Size and position
+                    const scaleFactor = Game.scalingFactors ? Game.scalingFactors.overall : 1;
+                    this.width = 120 * scaleFactor;
+                    this.height = 80 * scaleFactor;
+                    this.x = canvas.width / 2 - this.width / 2;
+                    this.y = 100;
+                    
+                    // Movement
+                    this.speedX = 3 * scaleFactor;
+                    this.speedY = 2 * scaleFactor;
+                    this.directionX = 1;
+                    this.directionY = 1;
+                    
+                    // Attack pattern
+                    this.attackTimer = 0;
+                    this.attackDelay = 3000; // Time between attacks
+                    this.attackSpeed = 8 * scaleFactor;
+                    this.isAttacking = false;
+                    this.attackTarget = { x: 0, y: 0 };
+                    this.attackStartPosition = { x: 0, y: 0 };
+                    this.attackProgress = 0;
+                    
+                    // Animation
+                    this.wingFlapOffset = 0;
+                    this.eagleImage = this.createEagleImage();
+                    
+                    // State
+                    this.state = "flying"; // flying, attacking, returning, damaged
+                    this.stateTimer = 0;
+                    
+                    // Homing attack chance increases with level
+                    this.homingAttackChance = 0.3 + Math.min(0.5, (level - 10) * 0.05);
+                    
+                    // Sound timer
+                    this.soundTimer = 0;
+                    this.soundDelay = 5000 + Math.random() * 3000;
+                }
+                
+                createEagleImage() {
+                    const svgString = `
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">
+                        <!-- Body -->
+                        <ellipse cx="60" cy="40" rx="25" ry="20" fill="#612c0a"/>
+                        
+                        <!-- Wings -->
+                        <path class="wing left-wing" d="M45,35 C20,15 5,30 5,55 C15,45 30,40 45,35 Z" fill="#612c0a"/>
+                        <path class="wing right-wing" d="M75,35 C100,15 115,30 115,55 C105,45 90,40 75,35 Z" fill="#612c0a"/>
+                        
+                        <!-- Head -->
+                        <circle cx="90" cy="30" r="15" fill="#612c0a"/>
+                        
+                        <!-- White head -->
+                        <circle cx="90" cy="25" r="10" fill="white"/>
+                        
+                        <!-- Eye -->
+                        <circle cx="95" cy="22" r="3" fill="black"/>
+                        
+                        <!-- Beak -->
+                        <path d="M90,30 L110,35 L90,40 Z" fill="#ffcc00"/>
+                        
+                        <!-- Tail -->
+                        <path d="M35,40 L5,45 L5,35 Z" fill="#612c0a"/>
+                        
+                        <!-- Feet -->
+                        <path d="M55,60 L50,70 L60,70 Z" fill="#ffcc00"/>
+                        <path d="M65,60 L60,70 L70,70 Z" fill="#ffcc00"/>
+                    </svg>`;
+                    
+                    const blob = new Blob([svgString], {type: 'image/svg+xml'});
+                    const url = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.src = url;
+                    return img;
+                }
+                
+                takeDamage(amount) {
+                    this.health -= amount;
+                    
+                    // Update health bar
+                    this.updateHealthBar();
+                    
+                    // Check if boss is defeated
+                    if (this.health <= 0) {
+                        this.defeat();
+                        return;
+                    }
+                    
+                    // Enter damaged state briefly
+                    this.state = "damaged";
+                    this.stateTimer = 500; // Damaged state duration
+                    
+                    // Temporarily reverse direction when hit
+                    this.directionX *= -1;
+                }
+                
+                updateHealthBar() {
+                    // Update health bar width
+                    const percentage = Math.max(0, this.health / this.maxHealth * 100);
+                    bossHealthBar.style.width = percentage + "%";
+                    
+                    // Update health text
+                    bossHealthText.textContent = `Boss: ${Math.floor(percentage)}%`;
+                }
+                
+                defeat() {
+                    this.isActive = false;
+                    SoundSystem.stopBossMusic();
+                    SoundSystem.play('bossDefeat');
+                    Game.bossFightComplete();
+                }
+                
+                startAttack() {
+                    this.isAttacking = true;
+                    this.state = "attacking";
+                    
+                    // Store current position as attack start
+                    this.attackStartPosition = { x: this.x, y: this.y };
+                    
+                    // Random attack target
+                    if (Math.random() < this.homingAttackChance) {
+                        // Homing attack
+                        this.attackTarget = { 
+                            x: Game.spider.x - this.width/2, 
+                            y: Game.spider.y - this.height/2 
+                        };
+                    } else {
+                        // Random position attack
+                        this.attackTarget = {
+                            x: Math.random() * (canvas.width - this.width),
+                            y: Math.min(canvas.height - 150, 
+                                        Math.max(100, Math.random() * (canvas.height - this.height)))
+                        };
+                    }
+                    
+                    this.attackProgress = 0;
+                    SoundSystem.play('eagleCry');
+                }
+                
+                move(timestamp) {
+                    // State machine
+                    switch (this.state) {
+                        case "flying":
+                            // Normal movement pattern
+                            this.flyingMovement();
+                            
+                            // Start attack if timer is up
+                            this.attackTimer += 16;
+                            if (this.attackTimer >= this.attackDelay) {
+                                this.attackTimer = 0;
+                                this.startAttack();
+                            }
+                            break;
+                            
+                        case "attacking":
+                            // Move toward attack target
+                            this.attackingMovement();
+                            break;
+                            
+                        case "returning":
+                            // Return to normal flying pattern
+                            this.returningMovement();
+                            break;
+                            
+                        case "damaged":
+                            // Briefly show damaged state
+                            this.stateTimer -= 16;
+                            
+                            // Move away slightly when damaged
+                            this.x += this.directionX * this.speedX * 1.5;
+                            this.y -= this.speedY;
+                            
+                            // Keep in bounds
+                            this.keepInBounds();
+                            
+                            if (this.stateTimer <= 0) {
+                                this.state = "flying";
+                            }
+                            break;
+                    }
+                    
+                    // Play eagle sound occasionally
+                    this.soundTimer += 16;
+                    if (this.soundTimer >= this.soundDelay) {
+                        this.soundTimer = 0;
+                        this.soundDelay = 5000 + Math.random() * 5000;
+                        
+                        // 40% chance to play sound
+                        if (Math.random() < 0.4) {
+                            SoundSystem.play('eagleCry');
+                        }
+                    }
+                    
+                    // Check for collision with spider
+                    this.checkSpiderCollision();
+                }
+                
+                flyingMovement() {
+                    // Move side to side and slightly up and down
+                    this.x += this.speedX * this.directionX;
+                    this.y += Math.sin(performance.now() / 1000) * this.speedY/2;
+                    
+                    // Bounce off edges
+                    if (this.x <= 0 || this.x + this.width >= canvas.width) {
+                        this.directionX *= -1;
+                    }
+                    
+                    // Keep in vertical bounds
+                    if (this.y < 50) this.y = 50;
+                    if (this.y > canvas.height / 2) this.y = canvas.height / 2;
+                }
+                
+                attackingMovement() {
+                    // Increment attack progress
+                    this.attackProgress += 0.02;
+                    
+                    // Ease-in-out function for smooth attack movement
+                    const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                    const easedProgress = easeInOut(this.attackProgress);
+                    
+                    // Interpolate position
+                    this.x = this.attackStartPosition.x + (this.attackTarget.x - this.attackStartPosition.x) * easedProgress;
+                    this.y = this.attackStartPosition.y + (this.attackTarget.y - this.attackStartPosition.y) * easedProgress;
+                    
+                    // Attack complete
+                    if (this.attackProgress >= 1) {
+                        this.isAttacking = false;
+                        this.state = "returning";
+                        this.attackProgress = 0;
+                    }
+                }
+                
+                returningMovement() {
+                    // Simply go back to flying state after a brief pause
+                    this.attackProgress += 0.02;
+                    
+                    if (this.attackProgress >= 0.5) {
+                        this.state = "flying";
+                    }
+                }
+                
+                keepInBounds() {
+                    // Keep boss within canvas bounds
+                    if (this.x < 0) this.x = 0;
+                    if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+                    if (this.y < 0) this.y = 0;
+                    if (this.y + this.height > canvas.height) this.y = canvas.height - this.height;
+                }
+                
+                checkSpiderCollision() {
+                    // Create collision boxes
+                    const eagleBox = {
+                        x: this.x + this.width * 0.2,
+                        y: this.y + this.height * 0.2,
+                        width: this.width * 0.6,
+                        height: this.height * 0.6
+                    };
+                    
+                    const spiderBox = {
+                        x: Game.spider.x - Game.spider.size,
+                        y: Game.spider.y - Game.spider.size,
+                        width: Game.spider.size * 2,
+                        height: Game.spider.size * 2
+                    };
+                    
+                    // Check for collision
+                    if (eagleBox.x < spiderBox.x + spiderBox.width &&
+                        eagleBox.x + eagleBox.width > spiderBox.x &&
+                        eagleBox.y < spiderBox.y + spiderBox.height &&
+                        eagleBox.y + eagleBox.height > spiderBox.y) {
+                        
+                        // Eagle caught the spider!
+                        console.log("Eagle caught spider!");
+                        Game.gameOver("Boss caught you!");
+                    }
+                }
+                
+                draw(ctx, timestamp) {
+                    ctx.save();
+                    
+                    // Calculate wing flap based on state
+                    let wingFlapSpeed = 100; // Default wing flap speed
+                    let wingFlapAmplitude = 0.1; // Default wing flap amplitude
+                    
+                    if (this.state === "attacking") {
+                        // Faster wing flaps during attack
+                        wingFlapSpeed = 50;
+                        wingFlapAmplitude = 0.2;
+                    } else if (this.state === "damaged") {
+                        // Irregular wing flaps when damaged
+                        wingFlapSpeed = 30;
+                        wingFlapAmplitude = 0.3;
+                    }
+                    
+                    // Apply wing flap animation using transform
+                    const wingFlap = Math.sin(timestamp / wingFlapSpeed) * wingFlapAmplitude;
+                    
+                    // Draw at boss position
+                    ctx.translate(this.x, this.y);
+                    
+                    // Flip horizontally based on movement direction
+                    if (this.directionX < 0) {
+                        ctx.scale(-1, 1);
+                        ctx.translate(-this.width, 0);
+                    }
+                    
+                    // Apply damage effect
+                    if (this.state === "damaged") {
+                        // Flash red when damaged
+                        ctx.globalAlpha = 0.7 + Math.sin(timestamp / 30) * 0.3;
+                        ctx.filter = "brightness(1.2) sepia(0.4)";
+                    }
+                    
+                    // Apply scaling based on wing flap
+                    ctx.translate(this.width/2, this.height/2);
+                    ctx.scale(1 + wingFlap, 1 - wingFlap);
+                    ctx.translate(-this.width/2, -this.height/2);
+                    
+                    // Draw the boss image
+                    if (this.eagleImage.complete) {
+                        ctx.drawImage(this.eagleImage, 0, 0, this.width, this.height);
+                    } else {
+                        // Fallback drawing if image isn't loaded
+                        ctx.fillStyle = "#612c0a";
+                        ctx.fillRect(0, 0, this.width, this.height);
+                    }
+                    
+                    // Reset transformations
+                    ctx.restore();
+                    
+                    // Draw attack indicator if attacking
+                    if (this.state === "attacking" && this.attackProgress < 0.5) {
+                        ctx.save();
+                        
+                        // Draw target indicator at attack destination
+                        const radius = 30;
+                        const pulse = Math.sin(timestamp / 100) * 5;
+                        
+                        ctx.strokeStyle = "rgba(255, 0, 0, 0.8)";
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.arc(
+                            this.attackTarget.x + this.width/2, 
+                            this.attackTarget.y + this.height/2, 
+                            radius + pulse, 
+                            0, 
+                            Math.PI * 2
+                        );
+                        ctx.stroke();
+                        
+                        // Draw crosshairs
+                        ctx.beginPath();
+                        ctx.moveTo(this.attackTarget.x + this.width/2 - radius, this.attackTarget.y + this.height/2);
+                        ctx.lineTo(this.attackTarget.x + this.width/2 + radius, this.attackTarget.y + this.height/2);
+                        ctx.moveTo(this.attackTarget.x + this.width/2, this.attackTarget.y + this.height/2 - radius);
+                        ctx.lineTo(this.attackTarget.x + this.width/2, this.attackTarget.y + this.height/2 + radius);
+                        ctx.stroke();
+                        
+                        ctx.restore();
+                    }
+                }
+            }
+            
+            // Skip level direct handler - simpler and more reliable
+            // We'll directly attach the handler here instead of using the skipCurrentLevel function
+            document.getElementById('skipLevel').addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log("SKIP BUTTON CLICKED");
+                
+                // Only proceed if the game is playing
+                if (!Game || !Game.isPlaying) {
+                    console.log("Game not playing, can't skip");
+                    return;
+                }
+                
+                // Play the level complete sound
+                SoundSystem.play('level');
+                
+                // Handle differently based on game state
+                if (Game.isBossFight) {
+                    console.log("SKIPPING BOSS FIGHT");
+                    
+                    // Simplest approach: just show victory screen and move to next level
+                    Game.isPlaying = false;
+                    
+                    // Stop boss music
+                    SoundSystem.stopBossMusic();
+                    
+                    // Hide boss health
+                    document.getElementById('bossHealthContainer').style.display = 'none';
+                    
+                    // Play victory sound
+                    SoundSystem.play('bossDefeat');
+                    
+                    // Show victory screen
+                    document.getElementById('bossVictoryScreen').classList.remove('hidden');
+                    
+                    // Clean up boss fight state
+                    Game.isBossFight = false;
+                    Game.boss = null;
+                    WebProjectileSystem.projectiles = [];
+                    
+                } else {
+                    console.log("SKIPPING REGULAR LEVEL");
+                    
+                    // Simplest approach: just show level complete screen
+                    Game.isPlaying = false;
+                    
+                    // Update the bug count to make it look like all bugs were caught
+                    Game.bugsCollected = Game.bugsTotal;
+                    document.getElementById('bugsDisplay').textContent = Game.bugsCollected;
+                    
+                    // Show level complete screen
+                    document.getElementById('levelCompleteScreen').classList.remove('hidden');
+                }
+            });
+            
+            // Same handler for touch events on mobile
+            document.getElementById('skipLevel').addEventListener('touchend', function(e) {
+                e.preventDefault();
+                
+                // Simulate a click to reuse the same handler
+                document.getElementById('skipLevel').click();
+            });
+            
+            // Handle sound toggle
+            soundControl.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Toggle sound state
+                const soundEnabled = SoundSystem.toggle();
+                
+                // Update button appearance
+                if (soundEnabled) {
+                    soundOnIcon.classList.remove('hidden');
+                    soundOffIcon.classList.add('hidden');
+                    soundControl.title = "Sound On (Click to Disable)";
+                    
+                    // Resume boss music if in boss fight
+                    if (Game.isBossFight) {
+                        SoundSystem.playBossMusic();
+                    }
+                } else {
+                    soundOnIcon.classList.add('hidden');
+                    soundOffIcon.classList.remove('hidden');
+                    soundControl.title = "Sound Off (Click to Enable)";
+                    
+                    // Stop all sounds
+                    SoundSystem.stopAll();
+                }
+            });
+            
+            // Preload images
+            const images = {
+                tree1: createImageFromSVG('<svg viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><path d="M40,150 L60,150 L60,80 L40,80 Z" fill="#8B4513"/><circle cx="50" cy="50" r="40" fill="#228B22"/><circle cx="50" cy="60" r="35" fill="#32CD32"/><circle cx="30" cy="40" r="20" fill="#228B22"/><circle cx="70" cy="40" r="20" fill="#228B22"/></svg>', 100, 150),
+                tree2: createImageFromSVG('<svg viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><path d="M45,150 L55,150 L55,90 L45,90 Z" fill="#A0522D"/><polygon points="50,10 20,60 30,60 10,90 90,90 70,60 80,60" fill="#228B22"/><polygon points="50,30 25,70 35,70 20,100 80,100 65,70 75,70" fill="#32CD32"/></svg>', 100, 150),
+                flower1: createImageFromSVG('<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg"><circle cx="25" cy="25" r="10" fill="#FFD700"/><circle cx="25" cy="10" r="10" fill="#FF69B4"/><circle cx="40" cy="25" r="10" fill="#FF69B4"/><circle cx="25" cy="40" r="10" fill="#FF69B4"/><circle cx="10" cy="25" r="10" fill="#FF69B4"/></svg>', 50, 50),
+                flower2: createImageFromSVG('<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg"><circle cx="25" cy="25" r="8" fill="#FFA500"/><circle cx="25" cy="12" r="8" fill="#9370DB"/><circle cx="38" cy="25" r="8" fill="#9370DB"/><circle cx="25" cy="38" r="8" fill="#9370DB"/><circle cx="12" cy="25" r="8" fill="#9370DB"/><circle cx="17" cy="17" r="8" fill="#9370DB"/><circle cx="33" cy="17" r="8" fill="#9370DB"/><circle cx="33" cy="33" r="8" fill="#9370DB"/><circle cx="17" cy="33" r="8" fill="#9370DB"/></svg>', 50, 50),
+                bird1: createImageFromSVG('<svg viewBox="0 0 50 30" xmlns="http://www.w3.org/2000/svg"><path d="M10,15 Q25,0 40,15 L45,10 L40,15 L45,20 L40,15 Q25,30 10,15 Q5,10 0,15 Z" fill="#3498db"/></svg>', 50, 30),
+                bird2: createImageFromSVG('<svg viewBox="0 0 50 30" xmlns="http://www.w3.org/2000/svg"><path d="M10,15 Q25,5 40,15 L45,10 L40,15 L45,20 L40,15 Q25,25 10,15 Q5,10 0,15 Z" fill="#e74c3c"/></svg>', 50, 30),
+                cloud: createImageFromSVG('<svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg"><path d="M10,40 Q0,40 0,30 Q0,20 10,20 Q10,10 20,10 Q30,0 40,10 Q50,0 60,10 Q70,0 80,10 Q90,0 100,10 Q110,20 100,30 Q110,40 100,40 Z" fill="white"/></svg>', 100, 60),
+            };
+            
+            // Create SVG images
+            function createImageFromSVG(svgString, width, height) {
+                const blob = new Blob([svgString], {type: 'image/svg+xml'});
+                const url = URL.createObjectURL(blob);
+                const img = new Image(width, height);
+                img.src = url;
+                return img;
+            }
+            
+            // Game Object
+            const Game = {
+                isPlaying: false,
+                level: 1,
+                bugsCollected: 0,
+                bugsTotal: 5,
+                maxMissedBugs: 3,
+                missedBugs: 0,
+                bugs: [],
+                webPoints: [],
+                sceneryElements: [],
+                birds: [],
+                clouds: [],
+                catchAnimations: [], // Track active catch animations
+                isBossFight: false,
+                boss: null,
+                spider: {
+                    x: 0,
+                    y: 0,
+                    targetX: 0,
+                    targetY: 0,
+                    size: 40,
+                    speed: 5,
+                    isMoving: false,
+                    direction: 1,  // 1 = right, -1 = left
+                    gulping: false, // For gulp animation
+                    gulpStartTime: 0,
+                    talking: false, // For mouth animation
+                    talkStartTime: 0
+                },
+                
+                // Check if current level is a boss level
+                isBossLevel: function() {
+                    return this.level % 10 === 0;
+                },
+                
+                // Set up the environment
+                setupScenery: function() {
+                    const isDark = document.documentElement.classList.contains('dark');
+                    
+                    // Clear existing scenery
+                    this.sceneryElements = [];
+                    this.birds = [];
+                    this.clouds = [];
+                    
+                    // Create trees along the bottom
+                    const numTrees = Math.ceil(canvas.width / 150);
+                    for (let i = 0; i < numTrees; i++) {
+                        const scale = 0.7 + Math.random() * 0.8;
+                        this.sceneryElements.push({
+                            type: 'tree',
+                            image: Math.random() > 0.5 ? images.tree1 : images.tree2,
+                            x: i * 150 + Math.random() * 50,
+                            y: canvas.height,
+                            scale: scale,
+                            depth: 0.8 // Background
+                        });
+                    }
+                    
+                    // Create flowers along the bottom
+                    const numFlowers = Math.ceil(canvas.width / 50);
+                    for (let i = 0; i < numFlowers; i++) {
+                        const scale = 0.3 + Math.random() * 0.4;
+                        this.sceneryElements.push({
+                            type: 'flower',
+                            image: Math.random() > 0.5 ? images.flower1 : images.flower2,
+                            x: i * 50 + Math.random() * 30,
+                            y: canvas.height - 20,
+                            scale: scale,
+                            depth: 0.9 // Foreground
+                        });
+                    }
+                    
+                    // Create initial birds (fewer during boss fight)
+                    const numBirds = this.isBossFight ? 2 : 5;
+                    for (let i = 0; i < numBirds; i++) {
+                        this.addBird();
+                    }
+                    
+                    // Create initial clouds
+                    for (let i = 0; i < 3; i++) {
+                        this.addCloud();
+                    }
+                },
+                
+                // Add a new bird
+                addBird: function() {
+                    const birdSize = 20 + Math.random() * 30;
+                    const birdY = 50 + Math.random() * (canvas.height / 3);
+                    const direction = Math.random() > 0.5 ? 1 : -1; // 1 = right, -1 = left
+                    const speed = 1 + Math.random() * 2;
+                    
+                    this.birds.push({
+                        image: Math.random() > 0.5 ? images.bird1 : images.bird2,
+                        x: direction > 0 ? -birdSize : canvas.width + birdSize,
+                        y: birdY,
+                        size: birdSize,
+                        direction: direction,
+                        speed: speed,
+                        flapOffset: Math.random() * Math.PI * 2, // For wing animation
+                        depth: 0.7, // Background
+                        chirped: false, // Track if bird has chirped
+                        nextChirpTime: performance.now() + Math.random() * 10000
+                    });
+                },
+                
+                // Add a new cloud
+                addCloud: function() {
+                    const cloudScale = 0.5 + Math.random() * 1;
+                    const cloudY = Math.random() * (canvas.height / 4);
+                    
+                    this.clouds.push({
+                        image: images.cloud,
+                        x: -200 + Math.random() * (canvas.width + 400),
+                        y: cloudY,
+                        scale: cloudScale,
+                        speed: 0.1 + Math.random() * 0.2,
+                        direction: Math.random() > 0.5 ? 1 : -1,
+                        depth: 0.5 // Far background
+                    });
+                },
+                
+                // Draw environment
+                drawEnvironment: function(timestamp) {
+                    const isDark = document.documentElement.classList.contains('dark');
+                    
+                    // Draw sky gradient
+                    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                    if (isDark) {
+                        gradient.addColorStop(0, '#0a1a2a');
+                        gradient.addColorStop(1, '#1a3a5a');
+                    } else if (this.isBossFight) {
+                        // Dramatic sky for boss fight
+                        gradient.addColorStop(0, '#ff7e00');
+                        gradient.addColorStop(0.3, '#ff9e40');
+                        gradient.addColorStop(1, '#B0E2FF');
+                    } else {
+                        gradient.addColorStop(0, '#87CEEB');
+                        gradient.addColorStop(1, '#B0E2FF');
+                    }
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw ground gradient
+                    const groundGradient = ctx.createLinearGradient(0, canvas.height - 100, 0, canvas.height);
+                    if (isDark) {
+                        groundGradient.addColorStop(0, '#1a3a2a');
+                        groundGradient.addColorStop(1, '#0a1a1a');
+                    } else {
+                        groundGradient.addColorStop(0, '#7CFC00');
+                        groundGradient.addColorStop(1, '#228B22');
+                    }
+                    ctx.fillStyle = groundGradient;
+                    ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+                    
+                    // Draw clouds
+                    this.clouds.forEach((cloud, index) => {
+                        ctx.save();
+                        if (isDark) {
+                            ctx.globalAlpha = 0.3; // More transparent at night
+                        } else if (this.isBossFight) {
+                            // Dramatic cloud coloring for boss fight
+                            ctx.filter = "sepia(0.3) brightness(0.9)";
+                        }
+                        ctx.drawImage(
+                            cloud.image, 
+                            cloud.x, 
+                            cloud.y, 
+                            cloud.image.width * cloud.scale, 
+                            cloud.image.height * cloud.scale
+                        );
+                        ctx.restore();
+                        
+                        // Move cloud
+                        cloud.x += cloud.speed * cloud.direction;
+                        
+                        // Reset cloud if off-screen
+                        if ((cloud.direction > 0 && cloud.x > canvas.width + 200) || 
+                            (cloud.direction < 0 && cloud.x < -200 - cloud.image.width * cloud.scale)) {
+                            this.clouds.splice(index, 1);
+                            this.addCloud();
+                        }
+                    });
+                    
+                    // Don't draw birds during boss fight (the boss is the only bird!)
+                    if (!this.isBossFight) {
+                        // Draw birds
+                        this.birds.forEach((bird, index) => {
+                            ctx.save();
+                            // Flap wings animation using sine wave based on timestamp
+                            let flapY = Math.sin((timestamp / 200) + bird.flapOffset) * 5;
+                            
+                            if (bird.direction < 0) {
+                                // Flip bird if flying left
+                                ctx.translate(bird.x + bird.size, 0);
+                                ctx.scale(-1, 1);
+                                ctx.drawImage(
+                                    bird.image, 
+                                    0, 
+                                    bird.y + flapY, 
+                                    bird.size, 
+                                    bird.size / 2
+                                );
+                            } else {
+                                ctx.drawImage(
+                                    bird.image, 
+                                    bird.x, 
+                                    bird.y + flapY, 
+                                    bird.size, 
+                                    bird.size / 2
+                                );
+                            }
+                            ctx.restore();
+                            
+                            // Move bird
+                            bird.x += bird.speed * bird.direction;
+                            
+                            // Check if it's time for the bird to chirp - more rarely
+                            if (timestamp >= bird.nextChirpTime) {
+                                // Only 40% chance of chirping each time to make it less frequent
+                                if (Math.random() < 0.4) {
+                                    SoundSystem.playBirdSound();
+                                }
+                                
+                                // Schedule next chirp opportunity after a longer delay
+                                bird.nextChirpTime = timestamp + 12000 + Math.random() * 18000;
+                            }
+                            
+                            // Reset bird if off-screen
+                            if ((bird.direction > 0 && bird.x > canvas.width + bird.size) || 
+                                (bird.direction < 0 && bird.x < -bird.size)) {
+                                this.birds.splice(index, 1);
+                                
+                                // 50% chance to add a new bird
+                                if (Math.random() > 0.5 || this.birds.length < 3) {
+                                    this.addBird();
+                                }
+                            }
+                        });
+                    }
+                    
+                    // Draw scenery elements sorted by depth
+                    this.sceneryElements
+                        .sort((a, b) => a.depth - b.depth)
+                        .forEach(element => {
+                            if (element.type === 'tree') {
+                                ctx.drawImage(
+                                    element.image, 
+                                    element.x, 
+                                    element.y - element.image.height * element.scale, 
+                                    element.image.width * element.scale, 
+                                    element.image.height * element.scale
+                                );
+                            } else if (element.type === 'flower') {
+                                ctx.drawImage(
+                                    element.image, 
+                                    element.x, 
+                                    element.y - element.image.height * element.scale, 
+                                    element.image.width * element.scale, 
+                                    element.image.height * element.scale
+                                );
+                            }
+                        });
+                },
+                
+                // Adjust sizes based on screen dimensions
+                calculateScalingFactors: function() {
+                    // Base sizes were designed for a desktop screen around 1200x800
+                    const baseWidth = 1200;
+                    const baseHeight = 800;
+                    
+                    // Calculate scaling factors based on current canvas dimensions
+                    const widthFactor = Math.max(0.5, Math.min(canvas.width / baseWidth, 1.2));
+                    const heightFactor = Math.max(0.5, Math.min(canvas.height / baseHeight, 1.2));
+                    
+                    // Use the smaller of the two factors to ensure everything fits on screen
+                    const scaleFactor = Math.min(widthFactor, heightFactor);
+                    
+                    // Return calculated scaling information
+                    return {
+                        overall: scaleFactor,
+                        spider: scaleFactor * 0.9, // Slight adjustment for spider size
+                        ui: Math.max(0.7, scaleFactor), // Keep UI readable even on very small screens
+                        web: scaleFactor * 0.95,
+                        bug: Math.max(0.65, scaleFactor * 0.9) // Ensure bugs aren't too small on mobile
+                    };
+                },
+                
+                // Set up a level
+                setupLevel: function() {
+                    this.bugsCollected = 0;
+                    this.missedBugs = 0;
+                    
+                    // Check if this is a boss level
+                    if (this.isBossLevel()) {
+                        // Set up boss fight level
+                        this.bugsTotal = 0; // No bugs in boss fight
+                        this.startBossFight();
+                        return;
+                    }
+                    
+                    // Normal level setup
+                    this.isBossFight = false;
+                    this.boss = null;
+                    this.bugsTotal = 5 + (this.level - 1) * 2;
+                    this.levelStartTime = performance.now();
+                    
+                    // Hide boss health
+                    bossHealthContainer.style.display = 'none';
+                    
+                    // Calculate scaling factors for responsive design
+                    this.scalingFactors = this.calculateScalingFactors();
+                    
+                    // Set spider size based on screen dimensions
+                    const baseSpiderSize = 40; // Base size for desktop
+                    this.spider.size = baseSpiderSize * this.scalingFactors.spider;
+                    
+                    // Update UI
+                    levelDisplay.textContent = this.level;
+                    bugsDisplay.textContent = this.bugsCollected;
+                    totalBugsDisplay.textContent = this.bugsTotal;
+                    
+                    // Setup scenery
+                    this.setupScenery();
+                    
+                    // Generate web and bugs
+                    this.webPoints = this.generateWeb();
+                    this.bugs = this.generateBugs();
+                    
+                    // Position spider in center of web
+                    const centerPoint = this.webPoints[this.webPoints.length - 1];
+                    this.spider.x = centerPoint.x;
+                    this.spider.y = centerPoint.y;
+                    this.spider.targetX = centerPoint.x;
+                    this.spider.targetY = centerPoint.y;
+                    this.spider.isMoving = false;
+                    this.spider.speed = (5 + this.level * 0.5) * this.scalingFactors.overall;
+                },
+                
+                // Setup boss fight
+                startBossFight: function() {
+                    // Show boss intro screen
+                    this.isPlaying = false;
+                    bossIntroScreen.classList.remove('hidden');
+                    
+                    // Set up boss fight variables
+                    this.isBossFight = true;
+                    
+                    // Initialize sound and visuals for intro screen
+                    SoundSystem.play('eagleCry');
+                },
+                
+                // Start boss fight gameplay
+                initBossFight: function() {
+                    this.isPlaying = true;
+                    
+                    // Calculate scaling factors
+                    this.scalingFactors = this.calculateScalingFactors();
+                    
+                    // Set spider size based on screen dimensions
+                    const baseSpiderSize = 40;
+                    this.spider.size = baseSpiderSize * this.scalingFactors.spider;
+                    
+                    // Update UI
+                    levelDisplay.textContent = this.level;
+                    bugsDisplay.textContent = 'Boss';
+                    totalBugsDisplay.textContent = 'Fight';
+                    
+                    // Position spider in center bottom area
+                    this.spider.x = canvas.width / 2;
+                    this.spider.y = canvas.height - 150;
+                    this.spider.targetX = this.spider.x;
+                    this.spider.targetY = this.spider.y;
+                    this.spider.isMoving = false;
+                    this.spider.speed = 7 * this.scalingFactors.overall; // Faster during boss fight
+                    
+                    // Initialize the boss
+                    this.boss = new Boss(this.level);
+                    
+                    // Setup scenery for boss fight
+                    this.setupScenery();
+                    
+                    // Show boss health bar
+                    bossHealthContainer.style.display = 'block';
+                    this.boss.updateHealthBar();
+                    
+                    // Initialize web projectile system
+                    WebProjectileSystem.init();
+                    
+                    // Start the boss music!
+                    SoundSystem.playBossMusic();
+                },
+                
+                // Boss fight victory
+                bossFightComplete: function() {
+                    this.isPlaying = false;
+                    
+                    // Show victory screen
+                    bossVictoryScreen.classList.remove('hidden');
+                    
+                    // Hide boss health
+                    bossHealthContainer.style.display = 'none';
+                    
+                    // Clean up boss fight
+                    this.isBossFight = false;
+                    this.boss = null;
+                    WebProjectileSystem.projectiles = [];
+                },
+                
+                // Continue after boss fight
+                continueAfterBoss: function() {
+                    bossVictoryScreen.classList.add('hidden');
+                    this.level++;
+                    this.setupLevel();
+                    this.isPlaying = true;
+                    requestAnimationFrame(timestamp => this.update(timestamp));
+                },
+                
+                // Generate web
+                generateWeb: function() {
+                    const webPoints = [];
+                    const numPoints = Math.min(7 + this.level, 15);
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+                    
+                    // Adjust web size based on screen dimensions
+                    const webRadius = Math.min(canvas.width, canvas.height) * 0.4 * (this.scalingFactors ? this.scalingFactors.web : 1);
+                    
+                    // Generate web anchor points
+                    for (let i = 0; i < numPoints; i++) {
+                        const angle = (Math.PI * 2 / numPoints) * i;
+                        
+                        webPoints.push({
+                            x: centerX + Math.cos(angle) * webRadius,
+                            y: centerY + Math.sin(angle) * webRadius
+                        });
+                    }
+                    
+                    // Add center point
+                    webPoints.push({
+                        x: centerX,
+                        y: centerY,
+                        isCenter: true
+                    });
+                    
+                    return webPoints;
+                },
+                
+                // Draw web
+                drawWeb: function() {
+                    if (this.isBossFight) return; // Don't draw web during boss fight
+                    
+                    ctx.save();
+                    
+                    const isDarkMode = document.documentElement.classList.contains('dark');
+                    const webColor = isDarkMode ? "rgba(255, 255, 255, 0.7)" : "rgba(255, 255, 255, 0.9)";
+                    const webStroke = isDarkMode ? "rgba(200, 200, 200, 0.9)" : "rgba(0, 0, 0, 0.3)";
+                    
+                    const centerPoint = this.webPoints[this.webPoints.length - 1];
+                    
+                    // Draw radial lines
+                    ctx.beginPath();
+                    ctx.strokeStyle = webStroke;
+                    ctx.lineWidth = 2;
+                    
+                    for (let i = 0; i < this.webPoints.length - 1; i++) {
+                        const point = this.webPoints[i];
+                        ctx.moveTo(centerPoint.x, centerPoint.y);
+                        ctx.lineTo(point.x, point.y);
+                    }
+                    ctx.stroke();
+                    
+                    // Draw concentric circles
+                    const maxRadius = Math.min(canvas.width, canvas.height) * 0.4;
+                    const numCircles = 8;
+                    
+                    ctx.strokeStyle = webColor;
+                    ctx.lineWidth = 3;
+                    
+                    for (let i = 1; i <= numCircles; i++) {
+                        const radius = (maxRadius / numCircles) * i;
+                        ctx.beginPath();
+                        ctx.arc(centerPoint.x, centerPoint.y, radius, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    
+                    ctx.restore();
+                },
+                
+                // Generate bugs
+                generateBugs: function() {
+                    const bugs = [];
+                    
+                    // Bug types with different visuals
+                    const bugTypes = [
+                        { name: 'Fly', color: '#333333', wingColor: 'rgba(220, 220, 220, 0.7)', size: 20, speed: 1.2 },
+                        { name: 'Bee', color: '#FFC107', wingColor: 'rgba(255, 255, 255, 0.7)', size: 25, speed: 0.8, stripes: true },
+                        { name: 'Ladybug', color: '#E53935', wingColor: 'rgba(0, 0, 0, 0.8)', size: 22, speed: 0.9, spots: true },
+                        { name: 'Butterfly', color: '#9C27B0', wingColor: 'rgba(187, 143, 206, 0.7)', size: 28, speed: 0.7, pattern: true },
+                        { name: 'Mosquito', color: '#795548', wingColor: 'rgba(220, 220, 220, 0.5)', size: 18, speed: 1.4 }
+                    ];
+                    
+                    for (let i = 0; i < this.bugsTotal; i++) {
+                        // Pick a random bug type
+                        const bugType = bugTypes[Math.floor(Math.random() * bugTypes.length)];
+                        
+                        // Randomize entry point from edges of screen
+                        const side = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
+                        let startX, startY;
+                        
+                        switch(side) {
+                            case 0: // top
+                                startX = Math.random() * canvas.width;
+                                startY = -bugType.size;
+                                break;
+                            case 1: // right
+                                startX = canvas.width + bugType.size;
+                                startY = Math.random() * canvas.height;
+                                break;
+                            case 2: // bottom
+                                startX = Math.random() * canvas.width;
+                                startY = canvas.height + bugType.size;
+                                break;
+                            case 3: // left
+                                startX = -bugType.size;
+                                startY = Math.random() * canvas.height;
+                                break;
+                        }
+                        
+                        // Calculate angle toward web center
+                        const centerX = canvas.width / 2;
+                        const centerY = canvas.height / 2;
+                        const angle = Math.atan2(centerY - startY, centerX - startX);
+                        
+                        // Add some randomness to path
+                        const randomAngle = angle + (Math.random() * 0.4 - 0.2);
+                        
+                        bugs.push({
+                            id: i,
+                            type: bugType.name,
+                            x: startX,
+                            y: startY,
+                            size: bugType.size + Math.random() * 5,
+                            baseSize: bugType.size,
+                            color: bugType.color,
+                            wingColor: bugType.wingColor,
+                            stripes: bugType.stripes,
+                            spots: bugType.spots,
+                            pattern: bugType.pattern,
+                            speedFactor: bugType.speed * (0.8 + Math.random() * 0.4),
+                            spawnTime: 1000 + i * 2000,
+                            isCaught: false,
+                            isFlying: true,
+                            isEaten: false,
+                            escapeTimer: 0,
+                            escapeDelay: 5000 - (this.level * 300),
+                            wiggle: 0,
+                            wiggleDirection: Math.random() > 0.5 ? 1 : -1,
+                            angle: randomAngle,
+                            wobble: Math.random() * Math.PI * 2, // For flight path wobble
+                            lastBuzzTime: 0, // Track last time bug made a sound
+                            nextBuzzTime: performance.now() + Math.random() * 3000 // Time for next buzz
+                        });
+                    }
+                    
+                    return bugs;
+                },
+                
+                // Draw spider to match the new reference image (Spider-Man themed but extra cute)
+                drawSpider: function(timestamp) {
+                    const spider = this.spider;
+                    ctx.save();
+                    
+                    // Spider body (facing direction of movement)
+                    ctx.translate(spider.x, spider.y);
+                    if (spider.direction === -1) {
+                        ctx.scale(-1, 1);
+                    }
+                    
+                    // Handle gulp animation
+                    let gulpScaleFactor = 1;
+                    if (spider.gulping) {
+                        const gulpElapsed = timestamp - spider.gulpStartTime;
+                        const gulpDuration = 500; // 500ms gulp animation
+                        
+                        if (gulpElapsed < gulpDuration) {
+                            // Ease in-out scaling for gulping animation
+                            const progress = gulpElapsed / gulpDuration;
+                            const easedProgress = progress < 0.5 
+                                ? 2 * progress * progress 
+                                : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+                            
+                            // Scale factor varies from 1.0 to 1.3 and back
+                            gulpScaleFactor = 1 + 0.3 * Math.sin(easedProgress * Math.PI);
+                        } else {
+                            // Gulp animation complete
+                            spider.gulping = false;
+                        }
+                    }
+                    
+                    // Apply gulp animation scaling
+                    ctx.scale(gulpScaleFactor, gulpScaleFactor);
+                    
+                    // Add more pronounced bounce animation for happy spider
+                    const bounceAmount = Math.sin(timestamp / 250) * 3;
+                    ctx.translate(0, bounceAmount);
+                    
+                    // Add slight squish and stretch for extra cuteness
+                    const squishFactor = 1 + Math.sin(timestamp / 400) * 0.05;
+                    ctx.scale(1/squishFactor, squishFactor);
+                    
+                    // Spider-Man themed spider with blue cap - extra cute version
+                    
+                    // Draw legs first - thicker, more visible legs
+                    const legColor = "#C62828"; // Deep red for legs
+                    ctx.strokeStyle = legColor;
+                    ctx.lineWidth = Math.max(6, spider.size/10); // Thicker lines for visibility
+                    ctx.lineCap = "round";
+                    
+                    // Define leg positions in a circular pattern
+                    const legAngles = [
+                        -Math.PI * 0.9, -Math.PI * 0.7, -Math.PI * 0.3, -Math.PI * 0.1,  // left side
+                        Math.PI * 0.1, Math.PI * 0.3, Math.PI * 0.7, Math.PI * 0.9       // right side
+                    ];
+                    
+                    // Draw all 8 legs with movement animation
+                    for (let i = 0; i < legAngles.length; i++) {
+                        // Different animation for moving vs idle
+                        let legAnimation;
+                        
+                        if (spider.isMoving) {
+                            // When moving: create alternating leg movements (walking pattern)
+                            // Front and back legs move together, opposites to middle legs
+                            const walkSpeed = 300; // Speed of walking animation
+                            const walkAmplitude = 0.25; // How much the legs move
+                            
+                            // Create different phase for each leg pair to simulate walking
+                            // Legs 0,3,4,7 move together, and legs 1,2,5,6 move opposite
+                            const isAltLeg = (i === 1 || i === 2 || i === 5 || i === 6);
+                            const legPhase = isAltLeg ? 0 : Math.PI;
+                            
+                            // Create walking motion by moving legs back and forth
+                            legAnimation = Math.sin((timestamp / walkSpeed) + legPhase) * walkAmplitude;
+                        } else {
+                            // When idle: subtle gentle movement
+                            legAnimation = Math.sin(timestamp / 400 + i) * 0.05;
+                        }
+                        
+                        // Add the animation to the angle
+                        const angle = legAngles[i] + legAnimation;
+                        
+                        // Calculate leg length - MUCH longer legs
+                        const legLength = spider.size * 2.5; // Super long legs!
+                        
+                        // Starting point on body
+                        const startX = Math.cos(angle) * spider.size/1.8;
+                        const startY = Math.sin(angle) * spider.size/1.8;
+                        
+                        // End point
+                        const endX = Math.cos(angle) * legLength;
+                        const endY = Math.sin(angle) * legLength;
+                        
+                        // Draw leg with slight curve
+                        ctx.beginPath();
+                        
+                        // Add joint for more Spider-Man like appearance - two joints for longer legs
+                        const joint1Dist = legLength * 0.35;
+                        const joint1X = Math.cos(angle) * joint1Dist;
+                        const joint1Y = Math.sin(angle) * joint1Dist;
+                        
+                        const joint2Dist = legLength * 0.7;
+                        const joint2X = Math.cos(angle) * joint2Dist;
+                        const joint2Y = Math.sin(angle) * joint2Dist;
+                        
+                        // When moving, add more dynamic joint animations
+                        let jointYOffset = 0;
+                        
+                        if (spider.isMoving) {
+                            // Create a "picking up" motion for legs when walking
+                            const legGroupA = (i === 0 || i === 3 || i === 4 || i === 7);
+                            const legGroupB = (i === 1 || i === 2 || i === 5 || i === 6);
+                            
+                            if (legGroupA) {
+                                jointYOffset = -spider.size/3 * Math.max(0, Math.sin(timestamp / 300));
+                            } else if (legGroupB) {
+                                jointYOffset = -spider.size/3 * Math.max(0, Math.sin(timestamp / 300 + Math.PI));
+                            }
+                        } else {
+                            // Idle animation - just slight movement for middle legs
+                            jointYOffset = (i === 2 || i === 3 || i === 4 || i === 5) ? 
+                                            -spider.size/4 * Math.sin(timestamp / 2000) : 0;
+                        }
+                        
+                        ctx.moveTo(startX, startY);
+                        ctx.lineTo(joint1X, joint1Y + jointYOffset);
+                        ctx.lineTo(joint2X, joint2Y);
+                        ctx.lineTo(endX, endY);
+                        ctx.stroke();
+                        
+                        // Add joint circles for emphasis
+                        ctx.beginPath();
+                        ctx.arc(joint1X, joint1Y + jointYOffset, Math.max(3, spider.size/25), 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.beginPath();
+                        ctx.arc(joint2X, joint2Y, Math.max(3, spider.size/25), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    
+                    // Draw blue belt/pants at bottom of body
+                    const beltColor = "#1565C0"; // Blue belt color
+                    
+                    // Pants shape with slightly rounded bottom for cuteness
+                    ctx.fillStyle = beltColor;
+                    ctx.beginPath();
+                    ctx.ellipse(0, spider.size/6, spider.size/1.5, spider.size/3.5, 0, 0, Math.PI);
+                    ctx.fill();
+                    
+                    // Draw belt line with subtle wave animation
+                    const beltWave = Math.sin(timestamp / 500) * 0.05;
+                    ctx.strokeStyle = "#0D47A1";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(0, spider.size/6 + beltWave, spider.size/1.5, spider.size/3.5, 0, 0, Math.PI);
+                    ctx.stroke();
+                    
+                    // Spider emblem on belt - slightly bigger and cuter
+                    ctx.fillStyle = "black";
+                    ctx.beginPath();
+                    ctx.ellipse(0, spider.size/6 - spider.size/15, spider.size/8, spider.size/12, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw legs on spider emblem
+                    ctx.strokeStyle = "black";
+                    ctx.lineWidth = Math.max(1, spider.size/45);
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (i * Math.PI/4);
+                        ctx.beginPath();
+                        ctx.moveTo(
+                            Math.cos(angle) * spider.size/16,
+                            spider.size/6 - spider.size/15 + Math.sin(angle) * spider.size/24
+                        );
+                        ctx.lineTo(
+                            Math.cos(angle) * spider.size/7,
+                            spider.size/6 - spider.size/15 + Math.sin(angle) * spider.size/9
+                        );
+                        ctx.stroke();
+                    }
+                    
+                    // Draw main body - rounder, brighter red with Spider-Man texture
+                    const bodyGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, spider.size/1.1);
+                    bodyGradient.addColorStop(0, "#FF6D6D");  // Even brighter red center
+                    bodyGradient.addColorStop(0.8, "#FF4D4D"); // Bright red mid
+                    bodyGradient.addColorStop(1, "#E53935");  // Slightly darker edge
+                    
+                    // Draw main body as a round shape - slightly bigger for child-like proportions
+                    ctx.fillStyle = bodyGradient;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, spider.size/1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw spider web pattern on body
+                    ctx.strokeStyle = "rgba(200, 50, 50, 0.4)"; // Lighter red for web lines
+                    ctx.lineWidth = 2;
+                    
+                    // Radial web lines
+                    for (let i = 0; i < 12; i++) { // Fewer lines for a cleaner look
+                        const angle = (i * Math.PI/6);
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(
+                            Math.cos(angle) * spider.size/1.1,
+                            Math.sin(angle) * spider.size/1.1
+                        );
+                        ctx.stroke();
+                    }
+                    
+                    // Concentric web circles - fewer for a cleaner look
+                    for (let r = 1; r <= 2; r++) {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, (spider.size/1.1) * (r/2), 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    
+                    // Draw blue hat/cap - rounder and cuter
+                    ctx.fillStyle = "#1E88E5"; // Slightly brighter blue cap
+                    ctx.beginPath();
+                    // Draw cap as a half-ellipse on top with more roundness
+                    ctx.ellipse(0, -spider.size/3, spider.size/1.3, spider.size/1.8, 0, Math.PI, 0);
+                    ctx.fill();
+                    
+                    // Draw cap edge/brim - animated slightly
+                    const capWave = Math.sin(timestamp / 400) * 0.03;
+                    ctx.strokeStyle = "#1565C0";
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.ellipse(0, -spider.size/3 + capWave, spider.size/1.3, spider.size/1.8, 0, Math.PI, 0);
+                    ctx.stroke();
+                    
+                    // Add rosy cheeks for extra cuteness
+                    ctx.fillStyle = "rgba(255, 150, 150, 0.5)";
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/2.5, spider.size/6, spider.size/6, 0, Math.PI * 2);
+                    ctx.arc(spider.size/2.5, spider.size/6, spider.size/6, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw eyes - MUCH larger white eyes with brown irises for extra cuteness
+                    // White eye backgrounds - bigger eyes
+                    ctx.fillStyle = "white";
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/3.2, 0, spider.size/3, 0, Math.PI * 2);
+                    ctx.arc(spider.size/3.2, 0, spider.size/3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw eye outlines
+                    ctx.strokeStyle = "#333";
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/3.2, 0, spider.size/3, 0, Math.PI * 2);
+                    ctx.arc(spider.size/3.2, 0, spider.size/3, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    // Brown irises - slightly bigger and warmer brown
+                    const eyeGradient = ctx.createRadialGradient(
+                        -spider.size/3.2, 0, 0,
+                        -spider.size/3.2, 0, spider.size/4
+                    );
+                    eyeGradient.addColorStop(0, "#A1887F"); // Lighter, warmer brown
+                    eyeGradient.addColorStop(0.7, "#795548"); // Medium brown
+                    eyeGradient.addColorStop(1, "#5D4037"); // Dark brown
+                    
+                    // Make eyes slightly animated - dilating slightly with time
+                    const pupilPulse = Math.sin(timestamp / 1000) * 0.1 + 0.9; // 0.8 to 1.0 range
+                    
+                    ctx.fillStyle = eyeGradient;
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/3.2, 0, spider.size/4.5 * pupilPulse, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    const eyeGradient2 = ctx.createRadialGradient(
+                        spider.size/3.2, 0, 0,
+                        spider.size/3.2, 0, spider.size/4
+                    );
+                    eyeGradient2.addColorStop(0, "#A1887F");
+                    eyeGradient2.addColorStop(0.7, "#795548");
+                    eyeGradient2.addColorStop(1, "#5D4037");
+                    
+                    ctx.fillStyle = eyeGradient2;
+                    ctx.beginPath();
+                    ctx.arc(spider.size/3.2, 0, spider.size/4.5 * pupilPulse, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Black pupils - make them move slightly for liveliness
+                    const eyeMovement = {
+                        x: Math.sin(timestamp / 3000) * spider.size/20,
+                        y: Math.cos(timestamp / 2700) * spider.size/20
+                    };
+                    
+                    ctx.fillStyle = "black";
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/3.2 + eyeMovement.x, eyeMovement.y, spider.size/9, 0, Math.PI * 2);
+                    ctx.arc(spider.size/3.2 + eyeMovement.x, eyeMovement.y, spider.size/9, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Eye shine - bigger and more anime-like
+                    ctx.fillStyle = "white";
+                    // Main shine
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/3.2 - spider.size/15 + eyeMovement.x/2, -spider.size/15 + eyeMovement.y/2, spider.size/15, 0, Math.PI * 2);
+                    ctx.arc(spider.size/3.2 - spider.size/15 + eyeMovement.x/2, -spider.size/15 + eyeMovement.y/2, spider.size/15, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Second smaller shine for anime-style eyes
+                    ctx.beginPath();
+                    ctx.arc(-spider.size/3.2 + spider.size/10 + eyeMovement.x/2, spider.size/15 + eyeMovement.y/2, spider.size/25, 0, Math.PI * 2);
+                    ctx.arc(spider.size/3.2 + spider.size/10 + eyeMovement.x/2, spider.size/15 + eyeMovement.y/2, spider.size/25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw a big friendly smile like in the reference image
+                    const mouthY = spider.size/2.1;
+                    const mouthWidth = spider.size/1.8; // Extra wide mouth
+                    
+                    // Calculate mouth opening for talking animation
+                    let openMouthHeight = spider.size/6;  // Default mouth height for smile
+                    if (spider.talking) {
+                        const talkElapsed = timestamp - spider.talkStartTime;
+                        const talkDuration = 1500; // Talking animation duration 
+                        
+                        if (talkElapsed < talkDuration) {
+                            // Animate mouth opening and closing while talking
+                            const frequency = 8; // Speed of mouth movement
+                            const mouthOpen = Math.sin(talkElapsed / (1000 / frequency) * Math.PI) * 0.6 + 0.5;
+                            openMouthHeight = spider.size/6 * (0.3 + mouthOpen * 1.5); // Vary the mouth height
+                        } else {
+                            // Talking animation complete
+                            spider.talking = false;
+                        }
+                    }
+                    
+                    // Draw the mouth background - inner mouth
+                    ctx.fillStyle = "#FF9090"; // Pinkish interior
+                    ctx.beginPath();
+                    ctx.ellipse(0, mouthY, mouthWidth, openMouthHeight, 0, 0, Math.PI);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Add mouth outline - clean curved line
+                    ctx.strokeStyle = "#440000"; 
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.ellipse(0, mouthY, mouthWidth, openMouthHeight, 0, 0, Math.PI);
+                    ctx.stroke();
+                    
+                    // Add row of perfect white teeth
+                    ctx.fillStyle = "white";
+                    const teethHeight = openMouthHeight * 0.7;
+                    const numTeeth = 8; // More teeth for a full smile
+                    const teethWidth = (mouthWidth * 1.7) / numTeeth;
+                    
+                    // Draw a complete row of teeth
+                    // Center the teeth in the mouth
+                    const teethStartX = -mouthWidth + teethWidth/2;
+                    
+                    // Draw teeth in a neat, even row
+                    for(let i = 0; i < numTeeth; i++) {
+                        const toothX = teethStartX + i * teethWidth;
+                        
+                        // Draw uniformly sized teeth
+                        ctx.beginPath();
+                        ctx.roundRect(
+                            toothX - teethWidth/2.4, 
+                            mouthY - teethHeight/1.3, 
+                            teethWidth * 0.8, 
+                            teethHeight, 
+                            [3, 3, 0, 0] // rounded top corners
+                        );
+                        ctx.fill();
+                        
+                        // Add very subtle separators between teeth
+                        if (i < numTeeth - 1) {
+                            ctx.strokeStyle = "rgba(230, 230, 230, 0.5)";
+                            ctx.lineWidth = 0.5;
+                            ctx.beginPath();
+                            ctx.moveTo(
+                                toothX + teethWidth/2, 
+                                mouthY - teethHeight/1.3
+                            );
+                            ctx.lineTo(
+                                toothX + teethWidth/2, 
+                                mouthY - teethHeight/1.3 + teethHeight
+                            );
+                            ctx.stroke();
+                        }
+                    }
+                    
+                    // Add shadow below teeth
+                    ctx.fillStyle = "rgba(160, 40, 30, 0.2)";
+                    ctx.beginPath();
+                    ctx.ellipse(0, mouthY + teethHeight/5, mouthWidth * 0.8, openMouthHeight/3, 0, 0, Math.PI);
+                    ctx.fill();
+                    
+                    // Add cheeks for cuteness - subtler than before
+                    ctx.fillStyle = "#FF7A7A"; 
+                    const cheekSize = mouthWidth/3;
+                    ctx.beginPath();
+                    ctx.arc(-mouthWidth * 0.9, mouthY - openMouthHeight/6, cheekSize, 0, Math.PI * 2);
+                    ctx.arc(mouthWidth * 0.9, mouthY - openMouthHeight/6, cheekSize, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Add highlight on cheeks
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+                    ctx.beginPath();
+                    ctx.arc(-mouthWidth * 0.9 - cheekSize/4, mouthY - openMouthHeight/6 - cheekSize/4, cheekSize/5, 0, Math.PI * 2);
+                    ctx.arc(mouthWidth * 0.9 - cheekSize/4, mouthY - openMouthHeight/6 - cheekSize/4, cheekSize/5, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Add subtle smile lines at corners
+                    ctx.strokeStyle = "#FF6A6A";
+                    ctx.lineWidth = 1.5;
+                    
+                    // Left smile line
+                    ctx.beginPath();
+                    ctx.arc(-mouthWidth * 1.05, mouthY, mouthWidth/6, Math.PI * 0.3, Math.PI * 0.7, false);
+                    ctx.stroke();
+                    
+                    // Right smile line
+                    ctx.beginPath();
+                    ctx.arc(mouthWidth * 1.05, mouthY, mouthWidth/6, Math.PI * 0.3, Math.PI * 0.7, true);
+                    ctx.stroke();
+                    
+                    ctx.restore();
+                },
+                
+                // Draw bugs
+                drawBugs: function(timestamp) {
+                    this.bugs.forEach(bug => {
+                        // Only draw if the bug is active (flying or caught)
+                        if (bug.isFlying || (bug.isCaught && !bug.isEaten)) {
+                            ctx.save();
+                            ctx.translate(bug.x, bug.y);
+                            
+                            // If flying, rotate to match flight direction
+                            if (bug.isFlying) {
+                                ctx.rotate(bug.angle);
+                                
+                                // Make flying bug sound occasionally
+                                if (timestamp >= bug.nextBuzzTime) {
+                                    SoundSystem.play('buzz');
+                                    
+                                    // Schedule next buzz in 3-10 seconds
+                                    bug.nextBuzzTime = timestamp + 5000 + Math.random() * 7000;
+                                }
+                            }
+                            
+                            // Calculate wing flap based on timestamp
+                            const wingFlap = Math.sin(timestamp / 100 + bug.wiggle) * 0.5;
+                            
+                            // Draw bug based on type
+                            if (bug.type === 'Butterfly') {
+                                // Butterfly wings
+                                ctx.fillStyle = bug.wingColor;
+                                
+                                // Top wings
+                                ctx.save();
+                                ctx.rotate(wingFlap);
+                                ctx.beginPath();
+                                ctx.ellipse(-bug.size/4, -bug.size/8, bug.size/2, bug.size/3, Math.PI/4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                                
+                                ctx.save();
+                                ctx.rotate(-wingFlap);
+                                ctx.beginPath();
+                                ctx.ellipse(bug.size/4, -bug.size/8, bug.size/2, bug.size/3, -Math.PI/4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                                
+                                // Body
+                                ctx.fillStyle = bug.color;
+                                ctx.beginPath();
+                                ctx.ellipse(0, 0, bug.size/6, bug.size/2, 0, 0, Math.PI * 2);
+                                ctx.fill();
+                                
+                                // Pattern on wings
+                                if (bug.pattern) {
+                                    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                                    ctx.save();
+                                    ctx.rotate(wingFlap);
+                                    ctx.beginPath();
+                                    ctx.arc(-bug.size/4, -bug.size/8, bug.size/10, 0, Math.PI * 2);
+                                    ctx.fill();
+                                    ctx.restore();
+                                    
+                                    ctx.save();
+                                    ctx.rotate(-wingFlap);
+                                    ctx.beginPath();
+                                    ctx.arc(bug.size/4, -bug.size/8, bug.size/10, 0, Math.PI * 2);
+                                    ctx.fill();
+                                    ctx.restore();
+                                }
+                                
+                            } else if (bug.type === 'Bee') {
+                                // Bee body
+                                ctx.fillStyle = bug.color;
+                                ctx.beginPath();
+                                ctx.ellipse(0, 0, bug.size/3, bug.size/2, 0, 0, Math.PI * 2);
+                                ctx.fill();
+                                
+                                // Bee stripes
+                                if (bug.stripes) {
+                                    ctx.fillStyle = 'black';
+                                    for (let i = -3; i <= 3; i+=2) {
+                                        ctx.beginPath();
+                                        ctx.rect(-bug.size/5, i * bug.size/10, bug.size/2.5, bug.size/10);
+                                        ctx.fill();
+                                    }
+                                }
+                                
+                                // Bee wings
+                                ctx.fillStyle = bug.wingColor;
+                                ctx.save();
+                                ctx.rotate(wingFlap);
+                                ctx.beginPath();
+                                ctx.ellipse(-bug.size/5, -bug.size/4, bug.size/4, bug.size/3, Math.PI/4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                                
+                                ctx.save();
+                                ctx.rotate(-wingFlap);
+                                ctx.beginPath();
+                                ctx.ellipse(bug.size/5, -bug.size/4, bug.size/4, bug.size/3, -Math.PI/4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                                
+                            } else if (bug.type === 'Ladybug') {
+                                // Ladybug body
+                                ctx.fillStyle = bug.color;
+                                ctx.beginPath();
+                                ctx.ellipse(0, 0, bug.size/2, bug.size/3, 0, 0, Math.PI * 2);
+                                ctx.fill();
+                                
+                                // Ladybug head
+                                ctx.fillStyle = 'black';
+                                ctx.beginPath();
+                                ctx.arc(bug.size/3, 0, bug.size/5, 0, Math.PI * 2);
+                                ctx.fill();
+                                
+                                // Ladybug spots
+                                if (bug.spots) {
+                                    ctx.fillStyle = 'black';
+                                    for (let i = 0; i < 5; i++) {
+                                        const spotX = (Math.random() - 0.5) * bug.size/2;
+                                        const spotY = (Math.random() - 0.5) * bug.size/3;
+                                        const spotSize = bug.size/10 + Math.random() * bug.size/10;
+                                        
+                                        ctx.beginPath();
+                                        ctx.arc(spotX, spotY, spotSize, 0, Math.PI * 2);
+                                        ctx.fill();
+                                    }
+                                }
+                                
+                            } else {
+                                // Generic bug body
+                                ctx.fillStyle = bug.color;
+                                ctx.beginPath();
+                                ctx.ellipse(0, 0, bug.size/2, bug.size/3, 0, 0, Math.PI * 2);
+                                ctx.fill();
+                                
+                                // Wings
+                                ctx.fillStyle = bug.wingColor;
+                                ctx.save();
+                                ctx.rotate(wingFlap);
+                                ctx.beginPath();
+                                ctx.ellipse(-bug.size/4, 0, bug.size/3, bug.size/4, Math.PI/4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                                
+                                ctx.save();
+                                ctx.rotate(-wingFlap);
+                                ctx.beginPath();
+                                ctx.ellipse(bug.size/4, 0, bug.size/3, bug.size/4, -Math.PI/4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                            }
+                            
+                            // Draw eyes for all bugs
+                            ctx.fillStyle = "black";
+                            ctx.beginPath();
+                            ctx.arc(bug.size/3, -bug.size/6, 2, 0, Math.PI * 2);
+                            ctx.arc(bug.size/3, bug.size/6, 2, 0, Math.PI * 2);
+                            ctx.fill();
+                            
+                            ctx.restore();
+                            
+                            // If bug is caught and wiggling
+                            if (bug.isCaught && !bug.isEaten) {
+                                // Add a label above the bug
+                                ctx.save();
+                                ctx.font = '14px Comic Sans MS';
+                                ctx.textAlign = 'center';
+                                ctx.fillStyle = 'white';
+                                ctx.strokeStyle = 'black';
+                                ctx.lineWidth = 3;
+                                ctx.strokeText('Help!', bug.x, bug.y - bug.size);
+                                ctx.fillText('Help!', bug.x, bug.y - bug.size);
+                                ctx.restore();
+                            }
+                        }
+                    });
+                },
+                
+                // Move spider
+                moveSpider: function() {
+                    const spider = this.spider;
+                    
+                    if (spider.isMoving) {
+                        // Calculate distance to target
+                        const dx = spider.targetX - spider.x;
+                        const dy = spider.targetY - spider.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        // Set spider direction based on movement
+                        if (dx !== 0) {
+                            spider.direction = dx > 0 ? 1 : -1;
+                        }
+                        
+                        // Move spider towards target
+                        if (distance > spider.speed) {
+                            spider.x += (dx / distance) * spider.speed;
+                            spider.y += (dy / distance) * spider.speed;
+                        } else {
+                            // Spider reached the target
+                            spider.x = spider.targetX;
+                            spider.y = spider.targetY;
+                            spider.isMoving = false;
+                            
+                            // Check if the spider caught any bugs
+                            if (!this.isBossFight) {
+                                this.checkBugCatch();
+                            }
+                        }
+                    }
+                },
+                
+                // Update bugs
+                updateBugs: function(timestamp) {
+                    if (this.isBossFight) return; // No bugs in boss fight
+                    
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+                    const webRadius = Math.min(canvas.width, canvas.height) * 0.4;
+                    
+                    this.bugs.forEach(bug => {
+                        // Update wiggle animation
+                        bug.wiggle += 0.1 * bug.wiggleDirection;
+                        if (Math.abs(bug.wiggle) > 1) {
+                            bug.wiggleDirection *= -1;
+                        }
+                        
+                        // Check if it's time for the bug to appear
+                        if (timestamp >= this.levelStartTime + bug.spawnTime) {
+                            
+                            // If bug is still flying
+                            if (bug.isFlying) {
+                                // Add wobble to flight path
+                                const wobbleAmount = 0.05;
+                                bug.angle += Math.sin(timestamp / 500 + bug.wobble) * wobbleAmount;
+                                
+                                // Move bug along its path
+                                const bugSpeed = 2 * bug.speedFactor * (1 + this.level * 0.1);
+                                bug.x += Math.cos(bug.angle) * bugSpeed;
+                                bug.y += Math.sin(bug.angle) * bugSpeed;
+                                
+                                // Check if bug has reached the web
+                                const distToCenter = Math.sqrt(
+                                    Math.pow(bug.x - centerX, 2) + 
+                                    Math.pow(bug.y - centerY, 2)
+                                );
+                                
+                                if (distToCenter <= webRadius) {
+                                    // Bug is caught in the web
+                                    bug.isFlying = false;
+                                    bug.isCaught = true;
+                                    bug.escapeTimer = 0;
+                                }
+                                
+                                // Check if bug has gone off-screen without being caught
+                                if (bug.x < -bug.size * 2 || 
+                                    bug.x > canvas.width + bug.size * 2 || 
+                                    bug.y < -bug.size * 2 || 
+                                    bug.y > canvas.height + bug.size * 2) {
+                                    // Only count as missed if it was flying toward the web
+                                    // but never got caught
+                                    if (distToCenter > webRadius * 1.5) {
+                                        // Respawn bug from a different edge
+                                        this.respawnBug(bug);
+                                    }
+                                }
+                            }
+                            
+                            // Update escape timer for caught bugs
+                            if (bug.isCaught && !bug.isEaten) {
+                                bug.escapeTimer += 16; // Approximate for 60fps
+                                
+                                // Bug escapes if not eaten in time
+                                if (bug.escapeTimer >= bug.escapeDelay) {
+                                    bug.isCaught = false;
+                                    bug.isFlying = true;
+                                    
+                                    // Set angle away from center
+                                    const angleToCenter = Math.atan2(centerY - bug.y, centerX - bug.x);
+                                    bug.angle = angleToCenter + Math.PI + (Math.random() * 0.4 - 0.2);
+                                    
+                                    this.missedBugs++;
+                                    
+                                    // Check for game over
+                                    if (this.missedBugs >= this.maxMissedBugs) {
+                                        this.gameOver();
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Occasionally add a new bird or cloud
+                    if (Math.random() < 0.005 && this.birds.length < 8) {
+                        this.addBird();
+                    }
+                    
+                    if (Math.random() < 0.002 && this.clouds.length < 5) {
+                        this.addCloud();
+                    }
+                },
+                
+                // Update boss logic
+                updateBoss: function(timestamp) {
+                    if (!this.isBossFight || !this.boss) return;
+                    
+                    // Update boss movement and attacks
+                    this.boss.move(timestamp);
+                    
+                    // Update web projectiles
+                    WebProjectileSystem.update();
+                },
+                
+                // Respawn a bug from a different edge
+                respawnBug: function(bug) {
+                    const side = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
+                    
+                    switch(side) {
+                        case 0: // top
+                            bug.x = Math.random() * canvas.width;
+                            bug.y = -bug.size;
+                            break;
+                        case 1: // right
+                            bug.x = canvas.width + bug.size;
+                            bug.y = Math.random() * canvas.height;
+                            break;
+                        case 2: // bottom
+                            bug.x = Math.random() * canvas.width;
+                            bug.y = canvas.height + bug.size;
+                            break;
+                        case 3: // left
+                            bug.x = -bug.size;
+                            bug.y = Math.random() * canvas.height;
+                            break;
+                    }
+                    
+                    // Calculate angle toward web center
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+                    const angle = Math.atan2(centerY - bug.y, centerX - bug.x);
+                    
+                    // Add some randomness to path
+                    bug.angle = angle + (Math.random() * 0.4 - 0.2);
+                    bug.wobble = Math.random() * Math.PI * 2;
+                    
+                    // Reset buzz timer
+                    bug.nextBuzzTime = performance.now() + Math.random() * 3000;
+                },
+                
+                // Start the spider talking animation
+                startTalking: function() {
+                    this.spider.talking = true;
+                    this.spider.talkStartTime = performance.now();
+                },
+                
+                // Check bug catch
+                checkBugCatch: function() {
+                    const spider = this.spider;
+                    
+                    this.bugs.forEach(bug => {
+                        if (bug.isCaught && !bug.isEaten) {
+                            const dx = bug.x - spider.x;
+                            const dy = bug.y - spider.y;
+                            const distance = Math.sqrt(dx * dx + dy * dy);
+                            
+                            if (distance < spider.size / 2 + bug.size / 2) {
+                                // Spider caught the bug!
+                                bug.isEaten = true;
+                                this.bugsCollected++;
+                                bugsDisplay.textContent = this.bugsCollected;
+                                
+                                // Play catch sound
+                                SoundSystem.play('catch');
+                                
+                                // Start gulping animation on spider
+                                spider.gulping = true;
+                                spider.gulpStartTime = performance.now();
+                                
+                                // Start talking animation
+                                this.startTalking();
+                                
+                                // Create particle effect at bug's position
+                                ParticleSystem.addCatchEffect(bug.x, bug.y, bug.color);
+                                
+                                // Show speech word and speak it
+                                SpeechSystem.showSpeech(spider.x, spider.y, false);
+                                
+                                // Check if level complete
+                                if (this.bugsCollected >= this.bugsTotal) {
+                                    this.levelComplete();
+                                }
+                            }
+                        }
+                    });
+                },
+                
+                // Shoot a web from the spider (for boss fight)
+                shootWeb: function(targetX, targetY) {
+                    if (!this.isBossFight) return;
+                    
+                    // Create web projectile
+                    WebProjectileSystem.shootWeb(
+                        this.spider.x, 
+                        this.spider.y - this.spider.size/2, 
+                        targetX, 
+                        targetY
+                    );
+                    
+                    // Start talking animation for web shooting
+                    this.spider.talking = true;
+                    this.spider.talkStartTime = performance.now();
+                    
+                    // Make spider say something
+                    SpeechSystem.showSpeech(this.spider.x, this.spider.y, true);
+                },
+                
+                // Game loop
+                update: function(timestamp) {
+                    // Clear canvas
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw background and environment
+                    this.drawEnvironment(timestamp);
+                    
+                    // Draw web in normal levels
+                    if (!this.isBossFight) {
+                        this.drawWeb();
+                    }
+                    
+                    // Update game objects
+                    if (this.isBossFight) {
+                        this.updateBoss(timestamp);
+                    } else {
+                        this.updateBugs(timestamp);
+                    }
+                    
+                    this.moveSpider();
+                    
+                    // Draw game objects
+                    if (!this.isBossFight) {
+                        this.drawBugs(timestamp);
+                    } else if (this.boss) {
+                        // Draw web projectiles
+                        WebProjectileSystem.draw(ctx);
+                        
+                        // Draw boss
+                        this.boss.draw(ctx, timestamp);
+                    }
+                    
+                    // Always draw spider on top
+                    this.drawSpider(timestamp);
+                    
+                    // Draw particle effects
+                    ParticleSystem.update(timestamp);
+                    ParticleSystem.draw(ctx);
+                    
+                    // Continue game loop if still playing
+                    if (this.isPlaying) {
+                        requestAnimationFrame(timestamp => Game.update(timestamp));
+                    }
+                },
+                
+                // Start game
+                start: function() {
+                    console.log("Starting game");
+                    startScreen.classList.add('hidden');
+                    this.isPlaying = true;
+                    this.level = 1;
+                    this.setupLevel();
+                    requestAnimationFrame(timestamp => this.update(timestamp));
+                },
+                
+                // Level complete
+                levelComplete: function() {
+                    console.log("Level complete");
+                    this.isPlaying = false;
+                    
+                    // Play level complete sound
+                    SoundSystem.play('level');
+                    
+                    levelCompleteScreen.classList.remove('hidden');
+                },
+                
+                // Next level
+                nextLevel: function() {
+                    console.log("Next level");
+                    levelCompleteScreen.classList.add('hidden');
+                    this.level++;
+                    this.setupLevel();
+                    this.isPlaying = true;
+                    requestAnimationFrame(timestamp => this.update(timestamp));
+                },
+                
+                // Game over
+                gameOver: function(reason = "Too many bugs escaped!") {
+                    console.log("Game over: " + reason);
+                    this.isPlaying = false;
+                    
+                    // Stop any boss music
+                    if (this.isBossFight) {
+                        SoundSystem.stopBossMusic();
+                    }
+                    
+                    // Show game over screen
+                    gameOverScreen.querySelector('p').textContent = reason;
+                    gameOverScreen.classList.remove('hidden');
+                },
+                
+                // Restart game
+                restart: function() {
+                    console.log("Restarting game");
+                    gameOverScreen.classList.add('hidden');
+                    this.level = 1;
+                    this.isBossFight = false;
+                    this.boss = null;
+                    WebProjectileSystem.projectiles = [];
+                    this.isPlaying = true;
+                    this.setupLevel();
+                    requestAnimationFrame(timestamp => this.update(timestamp));
+                }
+            };
+            
+            // Handle canvas clicks/taps for moving spider or shooting webs
+            canvas.addEventListener('pointerdown', function(e) {
+                if (!Game.isPlaying) return;
+                
+                // Get canvas-relative coordinates
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                if (Game.isBossFight) {
+                    // In boss fight, click shoots webs
+                    Game.shootWeb(x, y);
+                } else {
+                    // Normal level, click moves spider
+                    Game.spider.targetX = x;
+                    Game.spider.targetY = y;
+                    Game.spider.isMoving = true;
+                }
+            });
+            
+            // Button event listeners - using both click and touchend for better mobile compatibility
+            document.getElementById('startGame').addEventListener('click', function() {
+                console.log("Start button clicked");
+                Game.start();
+            });
+            
+            document.getElementById('startGame').addEventListener('touchend', function(e) {
+                e.preventDefault();
+                console.log("Start button touched");
+                Game.start();
+            });
+            
+            document.getElementById('nextLevel').addEventListener('click', function() {
+                console.log("Next level button clicked");
+                Game.nextLevel();
+            });
+            
+            document.getElementById('nextLevel').addEventListener('touchend', function(e) {
+                e.preventDefault();
+                console.log("Next level button touched");
+                Game.nextLevel();
+            });
+            
+            document.getElementById('restartGame').addEventListener('click', function() {
+                console.log("Restart button clicked");
+                Game.restart();
+            });
+            
+            document.getElementById('restartGame').addEventListener('touchend', function(e) {
+                e.preventDefault();
+                console.log("Restart button touched");
+                Game.restart();
+            });
+            
+            // Boss fight buttons
+            document.getElementById('startBossFight').addEventListener('click', function() {
+                console.log("Start boss fight button clicked");
+                bossIntroScreen.classList.add('hidden');
+                Game.initBossFight();
+            });
+            
+            document.getElementById('startBossFight').addEventListener('touchend', function(e) {
+                e.preventDefault();
+                console.log("Start boss fight button touched");
+                bossIntroScreen.classList.add('hidden');
+                Game.initBossFight();
+            });
+            
+            document.getElementById('continueAfterBoss').addEventListener('click', function() {
+                console.log("Continue after boss clicked");
+                Game.continueAfterBoss();
+            });
+            
+            document.getElementById('continueAfterBoss').addEventListener('touchend', function(e) {
+                e.preventDefault();
+                console.log("Continue after boss touched");
+                Game.continueAfterBoss();
+            });
+            
+            console.log("Game initialized and ready!");
+        });
+    </script>
+</body>
+</html>

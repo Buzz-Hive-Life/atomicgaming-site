@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buzz HiveLife - Pollination Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --hive-yellow: #FFC107;
+            --hive-brown: #8D6E63;
+            --flower-pink: #EC407A;
+            --flower-purple: #9C27B0;
+            --flower-blue: #3F51B5;
+            --grass-green: #4CAF50;
+            --tree-green: #2E7D32;
+            --sky-blue: #03A9F4;
+        }
+        
+        .dark {
+            --sky-blue: #01579B;
+        }
+        
+        #gameCanvas {
+            touch-action: none;
+        }
+        
+        body {
+            overscroll-behavior: none;
+            touch-action: none;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        
+        @keyframes fade-up {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-20px); opacity: 0; }
+        }
+        
+        .volume-control:hover .volume-slider {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-gray-900 font-sans h-screen w-screen flex flex-col items-center justify-center p-4">
+    <div id="gameContainer" class="w-full h-full flex flex-col items-center justify-start p-2">
+        <h1 class="text-2xl md:text-3xl font-bold mb-1 text-amber-600 dark:text-amber-400">Buzz HiveLife: Pollination Mission</h1>
+        
+        <div id="canvasContainer" class="w-full h-[70vh] md:h-[75vh] relative">
+            <canvas id="gameCanvas" class="w-full h-full border-4 border-amber-700 dark:border-amber-600 rounded-lg shadow-lg bg-sky-200 dark:bg-sky-900"></canvas>
+            
+            <div id="scoreBoard" class="absolute top-2 left-2 bg-amber-100 dark:bg-amber-900 p-2 rounded-lg shadow text-amber-800 dark:text-amber-200">
+                <div>Pollen: <span id="pollenCount">0</span></div>
+                <div>Score: <span id="score">0</span></div>
+                <div>Level: <span id="level">1</span></div>
+            </div>
+            
+            <div class="absolute top-2 right-2 flex gap-2">
+                <div class="volume-control relative">
+                    <button id="soundButton" class="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg shadow">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 6.253v13.494M12 6.253l-4.5 4.5H5a1 1 0 00-1 1v2.5a1 1 0 001 1h2.5l4.5 4.5" />
+                        </svg>
+                    </button>
+                    <input type="range" id="volumeSlider" min="0" max="100" value="70" class="volume-slider hidden absolute -bottom-8 right-0 w-24 h-2" />
+                </div>
+                
+                <button id="fullscreenButton" class="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg shadow">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="gameControls" class="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex justify-center gap-4">
+                <button id="startButton" class="bg-amber-500 hover:bg-amber-600 text-white px-6 py-2 rounded-full font-bold shadow-md text-lg">Start Game</button>
+                <button id="restartButton" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-6 py-2 rounded-full font-bold shadow-md text-lg">Play Again</button>
+            </div>
+            
+            <div id="statusDisplay" class="absolute top-12 left-2 bg-white dark:bg-gray-800 p-2 rounded-lg shadow text-xs text-amber-800 dark:text-amber-300 hidden"></div>
+            
+            <!-- Container for visual effects -->
+            <div id="effectsContainer" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+        
+        <div class="instructions mt-2 text-gray-800 dark:text-gray-200 text-center">
+            <h2 class="text-lg md:text-xl font-semibold mb-1">How to Play:</h2>
+            <p class="mb-1"><span class="font-bold">Desktop:</span> Use arrow keys or WASD to move Buzz</p>
+            <p class="mb-1"><span class="font-bold">Mobile:</span> Touch or tap in the direction you want Buzz to fly</p>
+            <p class="mb-2">Collect pollen from flowers and return it to the hive. Watch out for birds!</p>
+            <p class="text-amber-600 dark:text-amber-400 font-medium">Help build a sustainable, happy community by pollinating flowers and supporting Queen Stefanie!</p>
+        </div>
+    </div>
+    
+    <div id="gameOverModal" class="fixed inset-0 flex items-center justify-center hidden z-50" style="background-color: rgba(0, 0, 0, 0.7);">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl max-w-md w-full text-center">
+            <h2 class="text-2xl font-bold text-amber-600 dark:text-amber-400 mb-2">Game Over!</h2>
+            <p id="finalScore" class="text-lg mb-2 text-gray-800 dark:text-gray-200">Total Score: 0</p>
+            <p id="finalMessage" class="mb-4 text-gray-700 dark:text-gray-300">Thanks for helping the hive!</p>
+            <button id="playAgainButton" class="bg-amber-500 hover:bg-amber-600 text-white px-6 py-2 rounded-full font-bold shadow-md">Play Again</button>
+        </div>
+    </div>
+    
+    <!-- Audio elements for game sounds -->
+    <audio id="pollenCollectSound" preload="auto" src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFzZXJQdW5rZURSSQBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTguMjkuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"></audio>
+    <audio id="pollenDeliverSound" preload="auto" src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFzZXJQdW5rZURSSQBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTguMjkuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"></audio>
+    <audio id="levelUpSound" preload="auto" src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFzZXJQdW5rZURSSQBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTguMjkuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"></audio>
+    <audio id="gameOverSound" preload="auto" src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFzZXJQdW5rZURSSQBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTguMjkuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"></audio>
+    <audio id="wingsSound" preload="auto" loop src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFzZXJQdW5rZURSSQBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTguMjkuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"></audio>
+
+    <script>
+        // ===== DOM ELEMENTS =====
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const pollenCountElement = document.getElementById('pollenCount');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const startButton = document.getElementById('startButton');
+        const restartButton = document.getElementById('restartButton');
+        const playAgainButton = document.getElementById('playAgainButton');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalMessageElement = document.getElementById('finalMessage');
+        const fullscreenButton = document.getElementById('fullscreenButton');
+        const statusDisplay = document.getElementById('statusDisplay');
+        const effectsContainer = document.getElementById('effectsContainer');
+        const soundButton = document.getElementById('soundButton');
+        const volumeSlider = document.getElementById('volumeSlider');
+        
+        // ===== AUDIO ELEMENTS =====
+        const pollenCollectSound = document.getElementById('pollenCollectSound');
+        const pollenDeliverSound = document.getElementById('pollenDeliverSound');
+        const levelUpSound = document.getElementById('levelUpSound');
+        const gameOverSound = document.getElementById('gameOverSound');
+        const wingsSound = document.getElementById('wingsSound');
+        
+        let soundEnabled = true;
+        
+        // ===== GAME STATE =====
+        let gameActive = false;
+        let gameOver = false;
+        let pollenCount = 0;
+        let score = 0;
+        let level = 1;
+        let animationFrameId = null;
+        let particles = [];
+        let textEffects = [];
+                
+        // ===== SOUND FUNCTIONS =====
+        function playSound(sound) {
+            if (soundEnabled) {
+                // Reset the sound to the beginning
+                sound.currentTime = 0;
+                sound.play().catch(e => console.error("Error playing sound:", e));
+            }
+        }
+        
+        function setVolume(volume) {
+            const vol = volume / 100;
+            pollenCollectSound.volume = vol;
+            pollenDeliverSound.volume = vol;
+            levelUpSound.volume = vol;
+            gameOverSound.volume = vol;
+            wingsSound.volume = vol * 0.3; // Wings sound a bit quieter
+        }
+        
+        // Initialize volume
+        setVolume(volumeSlider.value);
+        
+        // ===== VISUAL EFFECTS =====
+        function createParticle(x, y, color) {
+            const particle = document.createElement('div');
+            particle.className = 'absolute rounded-full';
+            particle.style.left = `${x}px`;
+            particle.style.top = `${y}px`;
+            particle.style.width = '8px';
+            particle.style.height = '8px';
+            particle.style.backgroundColor = color;
+            particle.style.animation = 'pulse 0.6s forwards';
+            
+            effectsContainer.appendChild(particle);
+            
+            // Remove particle after animation completes
+            setTimeout(() => {
+                particle.remove();
+            }, 600);
+        }
+        
+        function createParticleEffect(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                // Add small random offset
+                const offsetX = x + (Math.random() * 20 - 10);
+                const offsetY = y + (Math.random() * 20 - 10);
+                createParticle(offsetX, offsetY, color);
+            }
+        }
+        
+        function createTextEffect(x, y, text, color = 'white') {
+            const textEl = document.createElement('div');
+            textEl.className = 'absolute text-lg font-bold';
+            textEl.style.left = `${x}px`;
+            textEl.style.top = `${y}px`;
+            textEl.style.color = color;
+            textEl.style.textShadow = '1px 1px 2px rgba(0,0,0,0.7)';
+            textEl.style.animation = 'fade-up 1s forwards';
+            textEl.textContent = text;
+            
+            effectsContainer.appendChild(textEl);
+            
+            // Remove text after animation completes
+            setTimeout(() => {
+                textEl.remove();
+            }, 1000);
+        }
+        
+        function createBeeEffect() {
+            // Create a bobbing animation for the bee
+            const scale = canvas.width / 800; // Adjust scale based on canvas size
+            const beeEl = document.createElement('div');
+            beeEl.className = 'absolute';
+            beeEl.style.left = `${bee.x - 15 * scale}px`;
+            beeEl.style.top = `${bee.y - 15 * scale}px`;
+            beeEl.style.width = `${30 * scale}px`;
+            beeEl.style.height = `${30 * scale}px`;
+            beeEl.style.borderRadius = '50%';
+            beeEl.style.border = '2px solid #FFC107';
+            beeEl.style.animation = 'bounce 0.5s';
+            
+            effectsContainer.appendChild(beeEl);
+            
+            // Remove effect after animation completes
+            setTimeout(() => {
+                beeEl.remove();
+            }, 500);
+        }
+        
+        // ===== STATUS DISPLAY FUNCTION =====
+        function updateStatus(message) {
+            console.log(message);
+            statusDisplay.textContent = message;
+            statusDisplay.classList.remove('hidden');
+            
+            // Hide status after 3 seconds
+            setTimeout(() => {
+                statusDisplay.classList.add('hidden');
+            }, 3000);
+        }
+        
+        // ===== DARK MODE SUPPORT =====
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+        
+        // ===== CANVAS RESIZING =====
+        function resizeCanvas() {
+            const canvasContainer = document.getElementById('canvasContainer');
+            canvas.width = canvasContainer.clientWidth;
+            canvas.height = canvasContainer.clientHeight;
+            
+            // If game is running, update positions
+            if (gameActive) {
+                // Keep game objects in bounds after resize
+                if (bee.x > canvas.width - bee.radius) bee.x = canvas.width - bee.radius;
+                if (bee.y > canvas.height - bee.radius) bee.y = canvas.height - bee.radius;
+                
+                hive.x = canvas.width * 0.85 - hive.width / 2;
+                hive.y = canvas.height * 0.3;
+            } else {
+                // Draw a static scene
+                drawBackground();
+                drawBee(canvas.width / 2, canvas.height / 2);
+            }
+        }
+        
+        // ===== GAME OBJECTS =====
+        // Bee object
+        const bee = {
+            x: 0,
+            y: 0,
+            radius: 15,
+            velocityX: 0,
+            velocityY: 0,
+            maxVelocity: 5,
+            friction: 0.95,
+            acceleration: 0.5,
+            carryingPollen: false,
+            pollenColor: null,
+            wingAngle: 0,
+            wingSpeed: 0.3
+        };
+        
+        // Hive object
+        const hive = {
+            x: 0,
+            y: 0,
+            width: 80, 
+            height: 100
+        };
+        
+        // Arrays for game objects
+        let flowers = [];
+        let birds = [];
+        let trees = [];
+        let clouds = [];
+        
+        // ===== DRAWING FUNCTIONS =====
+        function drawBackground() {
+            // Sky gradient
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            if (document.documentElement.classList.contains('dark')) {
+                skyGradient.addColorStop(0, '#01579B'); // Dark sky blue
+                skyGradient.addColorStop(1, '#0277BD'); // Lighter blue
+            } else {
+                skyGradient.addColorStop(0, '#03A9F4'); // Light sky blue
+                skyGradient.addColorStop(1, '#4FC3F7'); // Even lighter blue
+            }
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Ground
+            const groundGradient = ctx.createLinearGradient(0, canvas.height - 50, 0, canvas.height);
+            groundGradient.addColorStop(0, '#4CAF50'); // Grass green
+            groundGradient.addColorStop(1, '#388E3C'); // Darker green
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+            
+            // Grass tufts
+            ctx.fillStyle = '#66BB6A';
+            for (let i = 0; i < canvas.width; i += 10) {
+                const height = 5 + Math.random() * 10;
+                ctx.fillRect(i, canvas.height - 50, 3, -height);
+            }
+        }
+        
+        function drawBee(x, y) {
+            // Bee body
+            ctx.fillStyle = '#FFC107'; // yellow
+            ctx.beginPath();
+            ctx.arc(x, y, bee.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Black stripes
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x - bee.radius + 4, y - 7, bee.radius * 2 - 8, 4);
+            ctx.fillRect(x - bee.radius + 4, y - 0, bee.radius * 2 - 8, 4);
+            ctx.fillRect(x - bee.radius + 4, y + 7, bee.radius * 2 - 8, 4);
+            
+            // Animate wings
+            bee.wingAngle += bee.wingSpeed;
+            
+            // Wings with flapping animation
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.save();
+            
+            // Left wing
+            ctx.translate(x - 5, y - 10);
+            ctx.rotate(Math.PI / 4 + Math.sin(bee.wingAngle) * 0.2);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            // Right wing
+            ctx.save();
+            ctx.translate(x + 5, y - 10);
+            ctx.rotate(-Math.PI / 4 + Math.sin(bee.wingAngle) * 0.2);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            // Eyes
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(x - 7, y - 5, 2, 0, Math.PI * 2);
+            ctx.arc(x + 7, y - 5, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Smile
+            ctx.beginPath();
+            ctx.arc(x, y + 2, 5, 0, Math.PI);
+            ctx.stroke();
+            
+            // Show pollen if carrying
+            if (bee.carryingPollen) {
+                ctx.fillStyle = bee.pollenColor;
+                ctx.beginPath();
+                ctx.arc(x, y + 15, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        function drawHive(x, y) {
+            // Hive body
+            ctx.fillStyle = '#FFA000';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + hive.width, y);
+            ctx.lineTo(x + hive.width - 10, y + hive.height);
+            ctx.lineTo(x + 10, y + hive.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Hive stripes
+            ctx.fillStyle = '#FFB300';
+            ctx.fillRect(x, y + 20, hive.width, 15);
+            ctx.fillRect(x + 5, y + 50, hive.width - 10, 15);
+            ctx.fillRect(x + 10, y + 80, hive.width - 20, 15);
+            
+            // Hive entrance
+            ctx.fillStyle = '#5D4037';
+            ctx.beginPath();
+            ctx.ellipse(x + hive.width / 2, y + 70, 12, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw Queen Stefanie near the hive entrance
+            // Queen Body
+            ctx.fillStyle = '#FFC107';
+            ctx.beginPath();
+            ctx.arc(x + hive.width / 2, y + 50, 12, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Crown
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.moveTo(x + hive.width / 2 - 10, y + 45);
+            ctx.lineTo(x + hive.width / 2 - 5, y + 38);
+            ctx.lineTo(x + hive.width / 2, y + 42);
+            ctx.lineTo(x + hive.width / 2 + 5, y + 38);
+            ctx.lineTo(x + hive.width / 2 + 10, y + 45);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Black stripes
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + hive.width / 2 - 12, y + 47, 24, 3);
+            ctx.fillRect(x + hive.width / 2 - 12, y + 53, 24, 3);
+            
+            // Eyes
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(x + hive.width / 2 - 5, y + 48, 2, 0, Math.PI * 2);
+            ctx.arc(x + hive.width / 2 + 5, y + 48, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawFlower(flower) {
+            // Stem
+            ctx.strokeStyle = '#4CAF50';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(flower.x, flower.y);
+            ctx.lineTo(flower.x, flower.y + 40);
+            ctx.stroke();
+            
+            // Leaves
+            ctx.fillStyle = '#4CAF50';
+            ctx.beginPath();
+            ctx.ellipse(flower.x - 10, flower.y + 25, 8, 5, Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Petals
+            ctx.fillStyle = flower.color;
+            for (let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                const angle = (i / 8) * Math.PI * 2;
+                const petalX = flower.x + Math.cos(angle) * flower.radius;
+                const petalY = flower.y + Math.sin(angle) * flower.radius;
+                ctx.arc(petalX, petalY, 8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Center of flower
+            ctx.fillStyle = flower.hasPollen ? '#FFC107' : '#FFE082';
+            ctx.beginPath();
+            ctx.arc(flower.x, flower.y, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // If has pollen, draw pollen particles
+            if (flower.hasPollen) {
+                ctx.fillStyle = '#FF9800';
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i / 5) * Math.PI * 2;
+                    const pollenX = flower.x + Math.cos(angle) * 5;
+                    const pollenY = flower.y + Math.sin(angle) * 5;
+                    ctx.beginPath();
+                    ctx.arc(pollenX, pollenY, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+        
+        function drawBird(bird) {
+            // Bird body
+            ctx.fillStyle = bird.direction > 0 ? '#795548' : '#8D6E63';
+            ctx.beginPath();
+            ctx.ellipse(bird.x, bird.y, bird.width / 2, bird.height / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Wings
+            ctx.fillStyle = bird.direction > 0 ? '#8D6E63' : '#A1887F';
+            ctx.beginPath();
+            if (bird.direction > 0) {
+                ctx.ellipse(bird.x - 5, bird.y - bird.wingPosition, 15, 7, Math.PI / 4, 0, Math.PI * 2);
+            } else {
+                ctx.ellipse(bird.x + 5, bird.y - bird.wingPosition, 15, 7, -Math.PI / 4, 0, Math.PI * 2);
+            }
+            ctx.fill();
+            
+            // Head
+            ctx.fillStyle = bird.direction > 0 ? '#8D6E63' : '#795548';
+            ctx.beginPath();
+            ctx.arc(bird.x + (bird.width / 2) * bird.direction, bird.y - 2, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Beak
+            ctx.fillStyle = '#FF9800';
+            ctx.beginPath();
+            if (bird.direction > 0) {
+                ctx.moveTo(bird.x + 15, bird.y - 2);
+                ctx.lineTo(bird.x + 25, bird.y - 5);
+                ctx.lineTo(bird.x + 25, bird.y + 1);
+            } else {
+                ctx.moveTo(bird.x - 15, bird.y - 2);
+                ctx.lineTo(bird.x - 25, bird.y - 5);
+                ctx.lineTo(bird.x - 25, bird.y + 1);
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            // Eye
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(bird.x + 12 * bird.direction, bird.y - 5, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawTree(tree) {
+            // Tree trunk
+            ctx.fillStyle = '#8D6E63';
+            ctx.fillRect(tree.x - tree.trunkWidth / 2, tree.y, tree.trunkWidth, tree.trunkHeight);
+            
+            // Tree leaves
+            ctx.fillStyle = '#2E7D32';
+            ctx.beginPath();
+            ctx.arc(tree.x, tree.y - 20, tree.leafRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // More leaves for a fuller tree
+            ctx.beginPath();
+            ctx.arc(tree.x - 20, tree.y - 15, tree.leafRadius - 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(tree.x + 20, tree.y - 15, tree.leafRadius - 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(tree.x, tree.y - 40, tree.leafRadius - 15, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawCloud(cloud) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.beginPath();
+            ctx.arc(cloud.x, cloud.y, cloud.radius, 0, Math.PI * 2);
+            ctx.arc(cloud.x + cloud.radius * 0.5, cloud.y - cloud.radius * 0.2, cloud.radius * 0.7, 0, Math.PI * 2);
+            ctx.arc(cloud.x + cloud.radius, cloud.y, cloud.radius * 0.6, 0, Math.PI * 2);
+            ctx.arc(cloud.x - cloud.radius * 0.5, cloud.y, cloud.radius * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // ===== GAME OBJECT CREATION =====
+        function createFlower(x, y, color) {
+            return {
+                x,
+                y,
+                radius: 15,
+                color,
+                hasPollen: true,
+                pollenRegenerationTime: 5000,
+                lastPollenTaken: 0
+            };
+        }
+        
+        function createBird(x, y) {
+            return {
+                x,
+                y,
+                width: 30,
+                height: 20,
+                speed: 2 + Math.random() * level,
+                direction: Math.random() > 0.5 ? 1 : -1,
+                wingPosition: 0,
+                wingDirection: 1
+            };
+        }
+        
+        function createTree(x, y) {
+            return {
+                x,
+                y,
+                trunkWidth: 20,
+                trunkHeight: 60,
+                leafRadius: 40
+            };
+        }
+        
+        function createCloud(x, y) {
+            return {
+                x,
+                y,
+                speed: 0.2 + Math.random() * 0.3,
+                radius: 25 + Math.random() * 20
+            };
+        }
+        
+        function addBird() {
+            const x = Math.random() > 0.5 ? -30 : canvas.width + 30;
+            const y = 50 + Math.random() * (canvas.height - 150);
+            birds.push(createBird(x, y));
+        }
+        
+        // ===== GAME LOGIC =====
+        function checkFlowerCollision(flower) {
+            // Check if bee is close enough to collect pollen
+            const distance = Math.sqrt(
+                Math.pow(bee.x - flower.x, 2) + Math.pow(bee.y - flower.y, 2)
+            );
+            
+            if (distance < flower.radius + bee.radius && flower.hasPollen && !bee.carryingPollen) {
+                flower.hasPollen = false;
+                flower.lastPollenTaken = performance.now();
+                bee.carryingPollen = true;
+                bee.pollenColor = flower.color;
+                
+                // Play sound effect
+                playSound(pollenCollectSound);
+                
+                // Create visual effects
+                createParticleEffect(flower.x, flower.y, flower.color, 12);
+                createTextEffect(flower.x, flower.y - 30, "+Pollen!", flower.color);
+                createBeeEffect();
+                
+                return true;
+            }
+            return false;
+        }
+        
+        function checkHiveCollision() {
+            // Check if bee is at the hive entrance and has pollen
+            if (bee.carryingPollen &&
+                bee.x > hive.x && bee.x < hive.x + hive.width &&
+                bee.y > hive.y && bee.y < hive.y + hive.height) {
+                
+                // Return pollen to hive
+                bee.carryingPollen = false;
+                pollenCount++;
+                score += 10 * level;
+                
+                // Play sound effect
+                playSound(pollenDeliverSound);
+                
+                // Create visual effect at the hive entrance
+                createParticleEffect(hive.x + hive.width / 2, hive.y + 70, bee.pollenColor, 8);
+                createTextEffect(hive.x + hive.width / 2, hive.y + 40, "+10", "#FFD700");
+                
+                // Update display
+                pollenCountElement.textContent = pollenCount;
+                scoreElement.textContent = score;
+                
+                // Level up every 5 pollen
+                if (pollenCount % 5 === 0) {
+                    level++;
+                    levelElement.textContent = level;
+                    updateStatus(`Level up! Now at level ${level}`);
+                    
+                    // Play level up sound
+                    playSound(levelUpSound);
+                    
+                    // Create level up effect
+                    createTextEffect(canvas.width / 2, canvas.height / 2, `LEVEL ${level}!`, "#FFD700");
+                    
+                    // Increase game difficulty
+                    flowers.forEach(flower => {
+                        flower.pollenRegenerationTime -= 200; // Flowers regenerate faster
+                        if (flower.pollenRegenerationTime < 1000) flower.pollenRegenerationTime = 1000;
+                    });
+                    
+                    // Add more birds as obstacles
+                    if (birds.length < 5) {
+                        addBird();
+                    }
+                    
+                    // Increase bee speed slightly
+                    bee.maxVelocity += 0.2;
+                    bee.acceleration += 0.05;
+                }
+                
+                return true;
+            }
+            return false;
+        }
+        
+        function checkBirdCollision(bird) {
+            // Check if bird hits bee
+            const birdLeftEdge = bird.x - bird.width / 2;
+            const birdRightEdge = bird.x + bird.width / 2;
+            const birdTopEdge = bird.y - bird.height / 2;
+            const birdBottomEdge = bird.y + bird.height / 2;
+            
+            const beeLeftEdge = bee.x - bee.radius;
+            const beeRightEdge = bee.x + bee.radius;
+            const beeTopEdge = bee.y - bee.radius;
+            const beeBottomEdge = bee.y + bee.radius;
+            
+            if (birdRightEdge > beeLeftEdge &&
+                birdLeftEdge < beeRightEdge &&
+                birdBottomEdge > beeTopEdge &&
+                birdTopEdge < beeBottomEdge) {
+                return true;
+            }
+            return false;
+        }
+        
+        function updateBee() {
+            // Apply friction
+            bee.velocityX *= bee.friction;
+            bee.velocityY *= bee.friction;
+            
+            // Update position
+            bee.x += bee.velocityX;
+            bee.y += bee.velocityY;
+            
+            // Boundary checking
+            if (bee.x < bee.radius) {
+                bee.x = bee.radius;
+                bee.velocityX = 0;
+            }
+            if (bee.x > canvas.width - bee.radius) {
+                bee.x = canvas.width - bee.radius;
+                bee.velocityX = 0;
+            }
+            if (bee.y < bee.radius) {
+                bee.y = bee.radius;
+                bee.velocityY = 0;
+            }
+            if (bee.y > canvas.height - bee.radius) {
+                bee.y = canvas.height - bee.radius;
+                bee.velocityY = 0;
+            }
+            
+            // Increase wing speed based on velocity
+            const speed = Math.sqrt(bee.velocityX * bee.velocityX + bee.velocityY * bee.velocityY);
+            bee.wingSpeed = 0.3 + speed * 0.05;
+        }
+        
+        function updateBird(bird) {
+            // Move bird
+            bird.x += bird.speed * bird.direction;
+            
+            // Flap wings
+            bird.wingPosition += 0.5 * bird.wingDirection;
+            if (bird.wingPosition > 5 || bird.wingPosition < 0) {
+                bird.wingDirection *= -1;
+            }
+            
+            // Wrap around screen
+            if (bird.x > canvas.width + bird.width && bird.direction > 0) {
+                bird.x = -bird.width;
+                bird.y = Math.random() * (canvas.height - 100) + 50;
+            } else if (bird.x < -bird.width && bird.direction < 0) {
+                bird.x = canvas.width + bird.width;
+                bird.y = Math.random() * (canvas.height - 100) + 50;
+            }
+        }
+        
+        function updateCloud(cloud) {
+            cloud.x += cloud.speed;
+            if (cloud.x > canvas.width + cloud.radius * 2) {
+                cloud.x = -cloud.radius * 2;
+                cloud.y = Math.random() * (canvas.height / 3);
+            }
+        }
+        
+        function updateFlower(flower, currentTime) {
+            // Regenerate pollen if enough time has passed
+            if (!flower.hasPollen && currentTime - flower.lastPollenTaken > flower.pollenRegenerationTime) {
+                flower.hasPollen = true;
+                
+                // Create subtle effect when pollen regenerates
+                createParticleEffect(flower.x, flower.y, flower.color, 4);
+            }
+        }
+        
+        // ===== GAME LOOP & INITIALIZATION =====
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            drawBackground();
+            
+            // Update and draw clouds
+            clouds.forEach(cloud => {
+                updateCloud(cloud);
+                drawCloud(cloud);
+            });
+            
+            // Draw trees
+            trees.forEach(tree => {
+                drawTree(tree);
+            });
+            
+            // Update and draw flowers
+            const currentTime = performance.now();
+            flowers.forEach(flower => {
+                updateFlower(flower, currentTime);
+                drawFlower(flower);
+                
+                // Check collision with bee
+                checkFlowerCollision(flower);
+            });
+            
+            // Draw hive
+            drawHive(hive.x, hive.y);
+            
+            // Check collision with hive
+            checkHiveCollision();
+            
+            // Update and draw birds
+            for (let i = 0; i < birds.length; i++) {
+                updateBird(birds[i]);
+                drawBird(birds[i]);
+                
+                // Check collision with bee
+                if (checkBirdCollision(birds[i])) {
+                    endGame();
+                    return;
+                }
+            }
+            
+            // Update and draw bee
+            updateBee();
+            drawBee(bee.x, bee.y);
+            
+            // Continue game loop
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+        
+        function initGame() {
+            updateStatus("Initializing game...");
+            
+            // Reset game state
+            bee.x = canvas.width / 2;
+            bee.y = canvas.height / 2;
+            bee.velocityX = 0;
+            bee.velocityY = 0;
+            bee.carryingPollen = false;
+            pollenCount = 0;
+            score = 0;
+            level = 1;
+            
+            // Update display
+            pollenCountElement.textContent = pollenCount;
+            scoreElement.textContent = score;
+            levelElement.textContent = level;
+            
+            // Position hive
+            hive.x = canvas.width * 0.85 - hive.width / 2;
+            hive.y = canvas.height * 0.3;
+            
+            // Create flowers
+            flowers = [];
+            const flowerColors = ['#EC407A', '#9C27B0', '#3F51B5', '#FF5722', '#009688'];
+            
+            for (let i = 0; i < 5; i++) {
+                const x = 50 + Math.random() * (canvas.width - 100);
+                const y = 50 + Math.random() * (canvas.height - 150);
+                const color = flowerColors[i % flowerColors.length];
+                flowers.push(createFlower(x, y, color));
+            }
+            
+            // Create birds (obstacles)
+            birds = [];
+            addBird();
+            
+            // Create trees (decoration)
+            trees = [];
+            for (let i = 0; i < 3; i++) {
+                const x = Math.random() * canvas.width;
+                const y = canvas.height - 20;
+                trees.push(createTree(x, y));
+            }
+            
+            // Create clouds
+            clouds = [];
+            for (let i = 0; i < 4; i++) {
+                const x = Math.random() * canvas.width;
+                const y = 30 + Math.random() * 60;
+                clouds.push(createCloud(x, y));
+            }
+            
+            // Clear any existing effects
+            effectsContainer.innerHTML = '';
+            
+            // Start wings sound
+            if (soundEnabled) {
+                wingsSound.play().catch(e => console.error("Error playing wings sound:", e));
+            }
+            
+            // Reset game state
+            gameActive = true;
+            gameOver = false;
+            
+            updateStatus("Game started! Help Buzz collect pollen!");
+            
+            // Start game loop
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            gameLoop();
+        }
+        
+        function endGame() {
+            gameActive = false;
+            gameOver = true;
+            
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            
+            // Stop wings sound
+            wingsSound.pause();
+            wingsSound.currentTime = 0;
+            
+            // Play game over sound
+            playSound(gameOverSound);
+            
+            // Show game over modal
+            gameOverModal.classList.remove('hidden');
+            finalScoreElement.textContent = `Total Score: ${score}`;
+            
+            // Custom message based on performance
+            if (score < 50) {
+                finalMessageElement.textContent = "Good effort! The hive appreciates your help.";
+            } else if (score < 100) {
+                finalMessageElement.textContent = "Great job! Queen Stefanie is pleased with your pollination skills!";
+            } else {
+                finalMessageElement.textContent = "Amazing! You've helped create a thriving, sustainable community for HiveLife!";
+            }
+            
+            // Show restart button
+            startButton.classList.add('hidden');
+            restartButton.classList.remove('hidden');
+        }
+        
+        // ===== INPUT HANDLING =====
+        function handleKeyDown(e) {
+            if (!gameActive) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    bee.velocityY -= bee.acceleration;
+                    if (bee.velocityY < -bee.maxVelocity) bee.velocityY = -bee.maxVelocity;
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    bee.velocityY += bee.acceleration;
+                    if (bee.velocityY > bee.maxVelocity) bee.velocityY = bee.maxVelocity;
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    bee.velocityX -= bee.acceleration;
+                    if (bee.velocityX < -bee.maxVelocity) bee.velocityX = -bee.maxVelocity;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    bee.velocityX += bee.acceleration;
+                    if (bee.velocityX > bee.maxVelocity) bee.velocityX = bee.maxVelocity;
+                    break;
+            }
+        }
+        
+        function handleTouchStart(e) {
+            if (!gameActive) return;
+            e.preventDefault();
+            
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const touchX = touch.clientX - rect.left;
+            const touchY = touch.clientY - rect.top;
+            
+            // Calculate direction vector from bee to touch point
+            const dirX = touchX - bee.x;
+            const dirY = touchY - bee.y;
+            
+            // Normalize and scale by acceleration
+            const length = Math.sqrt(dirX * dirX + dirY * dirY);
+            if (length > 0) {
+                bee.velocityX += (dirX / length) * bee.acceleration * 2;
+                bee.velocityY += (dirY / length) * bee.acceleration * 2;
+                
+                // Cap velocity
+                const speed = Math.sqrt(bee.velocityX * bee.velocityX + bee.velocityY * bee.velocityY);
+                if (speed > bee.maxVelocity) {
+                    bee.velocityX = (bee.velocityX / speed) * bee.maxVelocity;
+                    bee.velocityY = (bee.velocityY / speed) * bee.maxVelocity;
+                }
+            }
+        }
+        
+        // ===== FULLSCREEN FUNCTIONALITY =====
+        function toggleFullScreen() {
+            const gameContainer = document.getElementById('gameContainer');
+            
+            if (!document.fullscreenElement) {
+                // Enter fullscreen
+                if (gameContainer.requestFullscreen) {
+                    gameContainer.requestFullscreen().catch(err => {
+                        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+                    });
+                } else if (gameContainer.webkitRequestFullscreen) { /* Safari */
+                    gameContainer.webkitRequestFullscreen();
+                } else if (gameContainer.msRequestFullscreen) { /* IE11 */
+                    gameContainer.msRequestFullscreen();
+                }
+            } else {
+                // Exit fullscreen
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) { /* Safari */
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) { /* IE11 */
+                    document.msExitFullscreen();
+                }
+            }
+        }
+        
+        // ===== SOUND CONTROLS =====
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            
+            if (soundEnabled) {
+                soundButton.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 6.253v13.494M12 6.253l-4.5 4.5H5a1 1 0 00-1 1v2.5a1 1 0 001 1h2.5l4.5 4.5" />
+                    </svg>
+                `;
+                if (gameActive) {
+                    wingsSound.play().catch(e => console.error("Error playing wings sound:", e));
+                }
+            } else {
+                soundButton.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                `;
+                wingsSound.pause();
+            }
+        }
+        
+        // ===== EVENT LISTENERS =====
+        // Note: Using direct property assignment to avoid issues with addEventListener
+        window.onload = function() {
+            updateStatus("Game loaded! Click Start Game to begin.");
+            resizeCanvas();
+        };
+        
+        window.onresize = resizeCanvas;
+        
+        document.onkeydown = handleKeyDown;
+        
+        canvas.ontouchstart = handleTouchStart;
+        canvas.ontouchmove = function(e) { e.preventDefault(); };
+        
+        startButton.onclick = function() {
+            this.classList.add('hidden');
+            initGame();
+        };
+        
+        restartButton.onclick = function() {
+            this.classList.add('hidden');
+            gameOverModal.classList.add('hidden');
+            initGame();
+        };
+        
+        playAgainButton.onclick = function() {
+            gameOverModal.classList.add('hidden');
+            restartButton.classList.add('hidden');
+            initGame();
+        };
+        
+        fullscreenButton.onclick = toggleFullScreen;
+        soundButton.onclick = toggleSound;
+        
+        volumeSlider.onchange = volumeSlider.oninput = function() {
+            setVolume(this.value);
+        };
+        
+        document.addEventListener('fullscreenchange', resizeCanvas);
+        document.addEventListener('webkitfullscreenchange', resizeCanvas);
+        document.addEventListener('mozfullscreenchange', resizeCanvas);
+        document.addEventListener('MSFullscreenChange', resizeCanvas);
+        
+        // Show volume slider when hovering over sound button
+        soundButton.onmouseover = function() {
+            volumeSlider.classList.remove('hidden');
+        };
+        
+        volumeSlider.onmouseleave = function() {
+            setTimeout(() => {
+                if (!volumeSlider.matches(':hover') && !soundButton.matches(':hover')) {
+                    volumeSlider.classList.add('hidden');
+                }
+            }, 500);
+        };
+        
+        // Draw initial scene
+        resizeCanvas();
+    </script>
+</body>
+</html>

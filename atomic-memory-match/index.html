@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atomic Memory Match - Kids Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'atomic-blue': '#5D5CDE',
+                        'atomic-cyan': '#00D4FF',
+                        'atomic-orange': '#FF6B35',
+                        'atomic-pink': '#FF2D92',
+                        'atomic-green': '#00FF7F',
+                        'atomic-yellow': '#FFD700'
+                    },
+                    animation: {
+                        'flip': 'flip 0.6s ease-in-out',
+                        'bounce-in': 'bounceIn 0.8s ease-out',
+                        'wiggle': 'wiggle 0.5s ease-in-out',
+                        'celebrate': 'celebrate 1s ease-in-out infinite',
+                        'float': 'float 3s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        flip: {
+                            '0%': { transform: 'rotateY(0deg) scale(1)' },
+                            '50%': { transform: 'rotateY(90deg) scale(1.05)' },
+                            '100%': { transform: 'rotateY(0deg) scale(1)' }
+                        },
+                        bounceIn: {
+                            '0%': { transform: 'scale(0) rotate(0deg)', opacity: '0' },
+                            '50%': { transform: 'scale(1.2) rotate(5deg)', opacity: '1' },
+                            '100%': { transform: 'scale(1) rotate(0deg)', opacity: '1' }
+                        },
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-2deg)' },
+                            '50%': { transform: 'rotate(2deg)' }
+                        },
+                        celebrate: {
+                            '0%, 100%': { transform: 'scale(1) rotate(0deg)' },
+                            '25%': { transform: 'scale(1.1) rotate(5deg)' },
+                            '75%': { transform: 'scale(1.1) rotate(-5deg)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .card-face {
+            backface-visibility: hidden;
+            transition: transform 0.6s;
+        }
+        .card.flipped .card-back {
+            transform: rotateY(-180deg);
+        }
+        .card.flipped .card-front {
+            transform: rotateY(0deg);
+        }
+        .card-back {
+            transform: rotateY(0deg);
+        }
+        .card-front {
+            transform: rotateY(180deg);
+        }
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-float 2s ease-out forwards;
+        }
+        @keyframes particle-float {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(0);
+            }
+        }
+        .glow-pulse {
+            box-shadow: 0 0 5px rgba(255, 45, 146, 0.3);
+            animation: glow-pulse-animation 2s ease-in-out infinite;
+        }
+        @keyframes glow-pulse-animation {
+            0%, 100% {
+                box-shadow: 0 0 5px rgba(255, 45, 146, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 15px rgba(255, 45, 146, 0.6), 0 0 25px rgba(255, 45, 146, 0.4);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-purple-900 to-indigo-900 min-h-screen text-white overflow-x-hidden">
+    <!-- Dark mode support -->
+    <script>
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+    </script>
+
+    <!-- Header -->
+    <div class="text-center py-4 relative">
+        <h1 class="text-4xl md:text-6xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-atomic-cyan to-atomic-yellow animate-float" style="font-family: 'Orbitron', monospace;">
+            🎮 ATOMIC MEMORY MATCH 🎮
+        </h1>
+        <p class="text-lg md:text-xl font-semibold opacity-90" style="font-family: 'Fredoka', sans-serif;">Flip the cards and find the matching pairs!</p>
+    </div>
+
+    <!-- Game Stats -->
+    <div class="flex justify-center mb-6">
+        <div class="bg-black/30 backdrop-blur-sm rounded-xl p-4 flex gap-6 text-center border border-white/10">
+            <div>
+                <div class="text-2xl font-bold text-atomic-yellow" id="score">0</div>
+                <div class="text-sm opacity-80">Score</div>
+            </div>
+            <div>
+                <div class="text-2xl font-bold text-atomic-cyan" id="moves">0</div>
+                <div class="text-sm opacity-80">Moves</div>
+            </div>
+            <div>
+                <div class="text-2xl font-bold text-atomic-green" id="matches">0/8</div>
+                <div class="text-sm opacity-80">Matches</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Board -->
+    <div class="max-w-2xl mx-auto px-4">
+        <div class="grid grid-cols-4 gap-3 md:gap-4 mb-8" id="gameBoard">
+            <!-- Cards will be generated here -->
+        </div>
+    </div>
+
+    <!-- Control Buttons -->
+    <div class="text-center mb-8">
+        <button onclick="newGame()" class="bg-gradient-to-r from-atomic-orange to-atomic-pink hover:from-atomic-pink hover:to-atomic-orange text-white font-bold py-3 px-8 rounded-full text-lg shadow-2xl transform hover:scale-105 transition-all duration-200 mr-4 border border-white/20">
+            🎲 New Game
+        </button>
+        <button onclick="showHint()" class="bg-gradient-to-r from-atomic-green to-atomic-cyan hover:from-atomic-cyan hover:to-atomic-green text-white font-bold py-3 px-8 rounded-full text-lg shadow-2xl transform hover:scale-105 transition-all duration-200 border border-white/20">
+            💡 Hint
+        </button>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victoryModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-gradient-to-br from-atomic-yellow to-atomic-orange p-8 rounded-3xl text-center max-w-md mx-4 transform scale-0 transition-transform duration-500" id="victoryContent">
+            <div class="text-6xl mb-4 animate-celebrate">🎉</div>
+            <h2 class="text-3xl font-bold text-white mb-4">AMAZING!</h2>
+            <p class="text-lg text-white/90 mb-2">You found all the matches!</p>
+            <p class="text-sm text-white/80 mb-6" id="victoryStats"></p>
+            <button onclick="closeVictory()" class="bg-white text-atomic-orange font-bold py-3 px-8 rounded-full text-lg shadow-lg hover:bg-gray-100 transition-colors">
+                🎮 Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            cards: [],
+            flippedCards: [],
+            matches: 0,
+            moves: 0,
+            score: 0,
+            gameStarted: false
+        };
+
+        // Card emojis
+        const cardEmojis = ['🚀', '🎯', '⭐', '🎮', '🏆', '💎', '🎪', '🎨'];
+        const cardColors = [
+            'from-red-500 to-red-800',
+            'from-blue-500 to-blue-800', 
+            'from-green-500 to-green-800',
+            'from-yellow-500 to-yellow-800',
+            'from-purple-500 to-purple-800',
+            'from-pink-500 to-pink-800',
+            'from-indigo-500 to-indigo-800',
+            'from-teal-500 to-teal-800'
+        ];
+
+        // Initialize game
+        function initGame() {
+            createCards();
+            renderBoard();
+            updateStats();
+        }
+
+        // Create shuffled card deck
+        function createCards() {
+            gameState.cards = [];
+            const pairs = [];
+            
+            // Create pairs
+            for (let i = 0; i < 8; i++) {
+                pairs.push({
+                    id: i * 2,
+                    emoji: cardEmojis[i],
+                    color: cardColors[i],
+                    matched: false,
+                    flipped: false
+                });
+                pairs.push({
+                    id: i * 2 + 1,
+                    emoji: cardEmojis[i],
+                    color: cardColors[i],
+                    matched: false,
+                    flipped: false
+                });
+            }
+            
+            // Shuffle cards
+            gameState.cards = shuffleArray(pairs);
+        }
+
+        // Shuffle array function
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Render game board
+        function renderBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            gameState.cards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = `card relative w-full aspect-square cursor-pointer transform transition-all duration-200 hover:scale-105 ${card.flipped || card.matched ? 'flipped' : ''}`;
+                cardElement.onclick = () => flipCard(index);
+                
+                cardElement.innerHTML = `
+                    <div class="card-face card-back absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl shadow-xl flex items-center justify-center border border-atomic-pink/60 glow-pulse">
+                        <div class="text-2xl animate-pulse opacity-80 text-atomic-cyan">⚛️</div>
+                    </div>
+                    <div class="card-face card-front absolute inset-0 bg-gradient-to-br ${card.color} rounded-xl shadow-xl flex items-center justify-center border-2 border-white/20">
+                        <div class="text-3xl md:text-4xl filter drop-shadow-lg">${card.emoji}</div>
+                    </div>
+                `;
+                
+                board.appendChild(cardElement);
+            });
+        }
+
+        // Flip card
+        function flipCard(index) {
+            const card = gameState.cards[index];
+            
+            // Can't flip if already flipped, matched, or waiting for pair check
+            if (card.flipped || card.matched || gameState.flippedCards.length >= 2) return;
+            
+            // Start game on first move
+            if (!gameState.gameStarted) {
+                gameState.gameStarted = true;
+            }
+            
+            // Flip the card
+            card.flipped = true;
+            gameState.flippedCards.push(index);
+            
+            // Add flip animation
+            const cardElement = document.querySelector(`#gameBoard .card:nth-child(${index + 1})`);
+            cardElement.classList.add('flipped');
+            cardElement.classList.add('animate-flip');
+            
+            // Create particles
+            createParticles(cardElement);
+            
+            // Check for match if two cards are flipped
+            if (gameState.flippedCards.length === 2) {
+                gameState.moves++;
+                setTimeout(checkMatch, 800);
+            }
+            
+            updateStats();
+        }
+
+        // Check for match
+        function checkMatch() {
+            const [index1, index2] = gameState.flippedCards;
+            const card1 = gameState.cards[index1];
+            const card2 = gameState.cards[index2];
+            
+            if (card1.emoji === card2.emoji) {
+                // Match found!
+                card1.matched = true;
+                card2.matched = true;
+                gameState.matches++;
+                gameState.score += 100;
+                
+                // Add celebration animation
+                const card1El = document.querySelector(`#gameBoard .card:nth-child(${index1 + 1})`);
+                const card2El = document.querySelector(`#gameBoard .card:nth-child(${index2 + 1})`);
+                card1El.classList.add('animate-bounce-in');
+                card2El.classList.add('animate-bounce-in');
+                
+                // Create celebration particles
+                createCelebrationParticles(card1El);
+                createCelebrationParticles(card2El);
+                
+                // Check for victory
+                if (gameState.matches === 8) {
+                    setTimeout(showVictory, 1000);
+                }
+            } else {
+                // No match - flip back
+                setTimeout(() => {
+                    card1.flipped = false;
+                    card2.flipped = false;
+                    
+                    const card1El = document.querySelector(`#gameBoard .card:nth-child(${index1 + 1})`);
+                    const card2El = document.querySelector(`#gameBoard .card:nth-child(${index2 + 1})`);
+                    card1El.classList.remove('flipped');
+                    card2El.classList.remove('flipped');
+                    card1El.classList.add('animate-wiggle');
+                    card2El.classList.add('animate-wiggle');
+                }, 1000);
+            }
+            
+            gameState.flippedCards = [];
+            updateStats();
+        }
+
+        // Create particles
+        function createParticles(element) {
+            const rect = element.getBoundingClientRect();
+            const colors = ['#FFD700', '#FF6B35', '#00D4FF', '#FF2D92', '#00FF7F'];
+            
+            for (let i = 0; i < 5; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.left = rect.left + rect.width/2 + (Math.random() - 0.5) * 40 + 'px';
+                particle.style.top = rect.top + rect.height/2 + 'px';
+                document.body.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }
+
+        // Create celebration particles
+        function createCelebrationParticles(element) {
+            const rect = element.getBoundingClientRect();
+            const colors = ['#FFD700', '#FF6B35', '#00D4FF', '#FF2D92', '#00FF7F'];
+            
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.left = rect.left + rect.width/2 + (Math.random() - 0.5) * 80 + 'px';
+                particle.style.top = rect.top + rect.height/2 + 'px';
+                particle.style.animationDelay = Math.random() * 0.5 + 's';
+                document.body.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }
+
+        // Update stats display
+        function updateStats() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('moves').textContent = gameState.moves;
+            document.getElementById('matches').textContent = `${gameState.matches}/8`;
+        }
+
+        // Show victory modal
+        function showVictory() {
+            const modal = document.getElementById('victoryModal');
+            const content = document.getElementById('victoryContent');
+            const stats = document.getElementById('victoryStats');
+            
+            stats.textContent = `Score: ${gameState.score} | Moves: ${gameState.moves}`;
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => {
+                content.style.transform = 'scale(1)';
+            }, 100);
+        }
+
+        // Close victory modal
+        function closeVictory() {
+            const modal = document.getElementById('victoryModal');
+            const content = document.getElementById('victoryContent');
+            
+            content.style.transform = 'scale(0)';
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                newGame();
+            }, 300);
+        }
+
+        // Start new game
+        function newGame() {
+            gameState = {
+                cards: [],
+                flippedCards: [],
+                matches: 0,
+                moves: 0,
+                score: 0,
+                gameStarted: false
+            };
+            initGame();
+        }
+
+        // Show hint
+        function showHint() {
+            if (gameState.flippedCards.length > 0) return;
+            
+            // Find two unmatched cards with same emoji
+            for (let i = 0; i < gameState.cards.length; i++) {
+                for (let j = i + 1; j < gameState.cards.length; j++) {
+                    const card1 = gameState.cards[i];
+                    const card2 = gameState.cards[j];
+                    
+                    if (!card1.matched && !card2.matched && card1.emoji === card2.emoji) {
+                        const card1El = document.querySelector(`#gameBoard .card:nth-child(${i + 1})`);
+                        const card2El = document.querySelector(`#gameBoard .card:nth-child(${j + 1})`);
+                        
+                        card1El.classList.add('animate-wiggle');
+                        card2El.classList.add('animate-wiggle');
+                        
+                        setTimeout(() => {
+                            card1El.classList.remove('animate-wiggle');
+                            card2El.classList.remove('animate-wiggle');
+                        }, 500);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Initialize game on load
+        initGame();
+    </script>
+</body>
+</html>
