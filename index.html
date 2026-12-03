@@ -5,119 +5,174 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AtomicGaming.ca — Video Games by Atom Zeal Broad</title>
 <meta name="description" content="Video games by Atom Zeal Broad. Play now!">
+<meta property="og:title" content="AtomicGaming.ca">
+<meta property="og:description" content="Video games by Atom Zeal Broad!">
+<meta property="og:image" content="/assets/hero.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚛️</text></svg>">
 <style>
   :root{
-    --bg:#0b0b1a; --card:#151534; --card2:#1d1d46;
-    --honey:#ffc233; --honey2:#ffde7a; --pink:#ff4f9a; --cyan:#3fe0ff;
-    --ink:#f4f4ff; --muted:#a9a9cc;
+    --bg:#0a0a16; --panel:#12122a; --ink:#f2f2ff; --muted:#9c9cc0;
+    --honey:#ffc233; --pink:#ff4f9a; --cyan:#3fe0ff;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
     background:
-      radial-gradient(1100px 600px at 15% -10%, #2a1a55 0%, transparent 60%),
-      radial-gradient(900px 500px at 90% 0%, #0f3a4a 0%, transparent 55%),
+      radial-gradient(1200px 700px at 12% -12%, #2b1a58 0%, transparent 58%),
+      radial-gradient(1000px 600px at 92% 0%, #0d3a4c 0%, transparent 55%),
       var(--bg);
     color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:1080px;margin:0 auto;padding:44px 20px 70px}
-  header{text-align:center;margin-bottom:44px}
-  .atom{font-size:64px;line-height:1;filter:drop-shadow(0 0 26px rgba(255,194,51,.55));animation:spin 14s linear infinite;display:inline-block}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion:reduce){.atom{animation:none}}
-  h1{
-    font-size:clamp(38px,8vw,74px);margin:16px 0 6px;letter-spacing:-1.5px;font-weight:800;
-    background:linear-gradient(100deg,var(--honey2),var(--honey) 35%,var(--pink) 70%,var(--cyan));
+  .wrap{max-width:860px;margin:0 auto;padding:26px 18px 70px}
+
+  /* ---------- hero ---------- */
+  .hero{text-align:center;margin-bottom:14px}
+  .hero img{width:100%;height:auto;display:block;border-radius:18px;
+            box-shadow:0 22px 60px rgba(255,194,51,.16);border:1px solid #2a2a58}
+  .tagline{
+    margin:18px 0 0;font-weight:800;letter-spacing:2px;font-size:clamp(13px,3.4vw,18px);
+    text-transform:uppercase;
+    background:linear-gradient(100deg,var(--honey),var(--pink) 55%,var(--cyan));
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .tag{color:var(--muted);font-size:clamp(14px,2.6vw,19px);margin:0;font-weight:600;letter-spacing:.4px}
-  .rule{width:120px;height:5px;margin:22px auto 0;border-radius:99px;
-    background:linear-gradient(90deg,var(--honey),var(--pink),var(--cyan))}
-  h2{text-align:center;font-size:13px;letter-spacing:3px;text-transform:uppercase;
-     color:var(--muted);margin:0 0 20px;font-weight:700}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
-  a.game{
-    display:flex;flex-direction:column;justify-content:space-between;
-    background:linear-gradient(160deg,var(--card2),var(--card));
-    border:1px solid #2e2e63;border-radius:20px;padding:22px;text-decoration:none;color:var(--ink);
-    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
-    min-height:158px;position:relative;overflow:hidden;
+
+  /* ---------- game blocks ---------- */
+  .games{margin-top:34px;display:flex;flex-direction:column;gap:34px}
+  .game{
+    background:linear-gradient(175deg,var(--panel),#0d0d20);
+    border:1px solid #262650;border-radius:22px;overflow:hidden;
+    text-align:center;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
   }
-  a.game::after{content:"";position:absolute;inset:0;border-radius:20px;
-    background:radial-gradient(320px 150px at 110% -20%,rgba(255,194,51,.16),transparent 70%);opacity:0;transition:opacity .18s}
-  a.game:hover,a.game:focus-visible{transform:translateY(-5px);border-color:var(--honey);
-    box-shadow:0 16px 40px rgba(255,194,51,.18);outline:none}
-  a.game:hover::after,a.game:focus-visible::after{opacity:1}
-  .emoji{font-size:34px;line-height:1;margin-bottom:14px}
-  .name{font-size:19px;font-weight:800;letter-spacing:.4px;line-height:1.25}
-  .play{margin-top:14px;font-size:12px;font-weight:800;letter-spacing:2px;color:var(--honey);
-        display:flex;align-items:center;gap:7px}
-  .play .dot{width:7px;height:7px;border-radius:99px;background:var(--honey);
-             box-shadow:0 0 12px var(--honey);animation:pulse 1.7s ease-in-out infinite}
-  @keyframes pulse{50%{opacity:.35}}
-  .soon{opacity:.42;cursor:default;filter:saturate(.35)}
-  .soon:hover{transform:none;border-color:#2e2e63;box-shadow:none}
-  .soon .play{color:var(--muted)}
-  .soon .dot{background:var(--muted);box-shadow:none;animation:none}
-  footer{text-align:center;margin-top:56px;color:#6d6d99;font-size:13px;line-height:1.8}
-  footer a{color:var(--muted);text-decoration:none;border-bottom:1px dotted #4a4a80}
-  footer a:hover{color:var(--honey)}
-  .hive{margin-top:14px;font-size:12px;color:#585880}
+  .game:hover{border-color:var(--honey);box-shadow:0 18px 48px rgba(255,194,51,.16)}
+  .game .art{display:block;width:100%;height:auto}
+  .game .body{padding:18px 18px 24px}
+  .game h2{
+    margin:0 0 14px;font-size:clamp(20px,4.6vw,30px);font-weight:900;letter-spacing:1.2px;
+    line-height:1.15;text-shadow:0 3px 18px rgba(0,0,0,.6);
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 30px;border-radius:999px;text-decoration:none;
+    font-weight:900;letter-spacing:1.6px;font-size:15px;
+    color:#20160a;background:linear-gradient(100deg,var(--honey),#ffdf7a 50%,var(--honey));
+    box-shadow:0 10px 26px rgba(255,194,51,.32);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .btn:hover,.btn:focus-visible{transform:translateY(-2px);box-shadow:0 16px 34px rgba(255,194,51,.45);outline:none}
+  .btn .dot{width:8px;height:8px;border-radius:99px;background:#8a5a00;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .soon .btn{background:#242446;color:#8d8db8;box-shadow:none;cursor:default}
+  .soon .btn .dot{background:#8d8db8;animation:none}
+  .soon .btn:hover{transform:none;box-shadow:none}
+  .soon{opacity:.72}
+
+  /* ---------- inspirations ---------- */
+  .insp{
+    margin-top:52px;padding:44px 22px;text-align:center;border-radius:22px;
+    border:1px solid #262650;
+    background:
+      radial-gradient(600px 260px at 50% 0%, rgba(255,79,154,.14), transparent 70%),
+      linear-gradient(175deg,#15152f,#0c0c1c);
+  }
+  .insp h2{
+    margin:0;font-size:clamp(18px,4vw,26px);letter-spacing:3px;font-weight:900;text-transform:uppercase;
+    background:linear-gradient(100deg,var(--cyan),var(--honey),var(--pink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .insp p{color:var(--muted);margin:14px auto 0;max-width:520px;line-height:1.7;font-size:15px}
+
+  footer{text-align:center;margin-top:52px;color:#6a6a95;font-size:13px;line-height:1.9}
+  footer strong{color:#9c9cc0}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="atom" aria-hidden="true">⚛️</div>
-    <h1>AtomicGaming.ca</h1>
-    <p class="tag">VIDEO GAMES BY ATOM ZEAL BROAD!</p>
-    <div class="rule"></div>
+
+  <header class="hero">
+    <img src="/assets/hero.jpg" alt="AtomicGaming.ca" width="1000" height="309">
+    <p class="tagline">Video Games by Atom Zeal Broad!</p>
   </header>
 
-  <h2>Pick your game</h2>
-  <main class="grid">
-    <a class="game" href="/honeycomb-drop/">
-      <div><div class="emoji">🍯</div><div class="name">HONEYCOMB DROP</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
-    </a>
+  <main class="games">
+
     <a class="game" href="/santas-gift-run/">
-      <div><div class="emoji">🎁</div><div class="name">SANTA'S GIFT RUN</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
+      <img class="art" src="/assets/santas-gift-run.jpg" alt="Santa's Gift Run" loading="lazy" width="760" height="760">
+      <div class="body">
+        <h2>SANTA'S GIFT RUN</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
     </a>
+
     <a class="game" href="/buzz-hivelife/">
-      <div><div class="emoji">🐝</div><div class="name">BUZZ HIVELIFE</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
+      <img class="art" src="/assets/buzz-hivelife.jpg" alt="Buzz HiveLife" loading="lazy" width="760" height="760">
+      <div class="body">
+        <h2>BUZZ HIVELIFE</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
     </a>
+
     <a class="game" href="/spidey-pants-mcgregor/">
-      <div><div class="emoji">🕷️</div><div class="name">SPIDEY-PANTS McGREGOR</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
+      <img class="art" src="/assets/spidey-pants-mcgregor.jpg" alt="Spidey-Pants McGregor" loading="lazy" width="760" height="760">
+      <div class="body">
+        <h2>SPIDEY-PANTS McGREGOR</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
     </a>
+
     <a class="game" href="/buzz-bee-thoven/">
-      <div><div class="emoji">🎵</div><div class="name">BUZZ BEE-THOVEN</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
+      <img class="art" src="/assets/buzz-bee-thoven.jpg" alt="Buzz Bee-Thoven" loading="lazy" width="760" height="760">
+      <div class="body">
+        <h2>BUZZ BEE-THOVEN</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
     </a>
+
     <a class="game" href="/atomic-memory-match/">
-      <div><div class="emoji">🧠</div><div class="name">ATOMIC MEMORY MATCH</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
+      <img class="art" src="/assets/atomic-memory-match.jpg" alt="Atomic Memory Match" loading="lazy" width="760" height="665">
+      <div class="body">
+        <h2>ATOMIC MEMORY MATCH!</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
     </a>
+
+    <a class="game" href="/honeycomb-drop/">
+      <img class="art" src="/assets/honeycomb-drop.jpg" alt="Honeycomb Drop" loading="lazy" width="760" height="764">
+      <div class="body">
+        <h2>HONEYCOMB DROP! 🍯</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
+    </a>
+
     <a class="game" href="/chess/">
-      <div><div class="emoji">♟️</div><div class="name">CHESS</div></div>
-      <div class="play"><span class="dot"></span>PLAY NOW</div>
+      <img class="art" src="/assets/chess.jpg" alt="Atomic Chess" loading="lazy" width="760" height="426">
+      <div class="body">
+        <h2>ATOMIC CHESS</h2>
+        <span class="btn"><span class="dot"></span>PLAY NOW!!</span>
+      </div>
     </a>
+
     <div class="game soon">
-      <div><div class="emoji">🐍</div><div class="name">SNAKES &amp; LADDERS</div></div>
-      <div class="play"><span class="dot"></span>COMING SOON</div>
+      <img class="art" src="/assets/snakes-ladders.jpg" alt="Atomic Snakes &amp; Ladders" loading="lazy" width="760" height="426">
+      <div class="body">
+        <h2>ATOMIC SNAKES &amp; LADDERS</h2>
+        <span class="btn"><span class="dot"></span>COMING SOON</span>
+      </div>
     </div>
+
   </main>
 
+  <section class="insp">
+    <h2>Atomic Inspirations &amp; Creativity</h2>
+    <p>Games made by Atom Zeal Broad — built with curiosity, a lot of imagination, and a little bit of honey. 🐝</p>
+  </section>
+
   <footer>
-    Games by <strong>Atom Zeal Broad</strong> 🚀<br>
-    <a href="https://sites.google.com/atomicgaming.fun/atomicgamingfun" target="_blank" rel="noopener">See the original game site</a>
-    <div class="hive">AtomicGaming.ca · brought back up by Hive Life Haven 🐝🍯</div>
+    Games by <strong>Atom Zeal Broad</strong> 🚀
+    <div>AtomicGaming.ca · hosted by Hive Life Haven 🐝🍯</div>
   </footer>
+
 </div>
 </body>
 </html>
