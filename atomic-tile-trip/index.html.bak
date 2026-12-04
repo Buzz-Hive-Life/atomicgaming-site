@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>⚛️ Atomic Tile Trip — AtomicGaming.ca</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚛️</text></svg>">
+<style>
+  :root{
+    --bg:#05050d; --ink:#f4f2ff;
+    --honey:#ffc233; --cyan:#3fe0ff; --pink:#ff4f9a; --violet:#8b5cff;
+    --face-top:#fdfbff; --face-mid:#ece7fb; --face-bot:#cfc8ea;
+    --edge:#241f3d; --edge2:#120f22;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+  body{
+    background:
+      radial-gradient(900px 620px at 18% -8%, #2a1550 0%, transparent 62%),
+      radial-gradient(820px 560px at 88% 4%, #06364a 0%, transparent 58%),
+      radial-gradient(600px 500px at 50% 110%, #3d0f36 0%, transparent 62%),
+      var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;flex-direction:column;height:100%;overflow:hidden;
+  }
+
+  header{padding:10px 12px 2px;text-align:center;flex:0 0 auto}
+  h1{
+    margin:0;font-size:clamp(17px,4.6vw,24px);font-weight:900;letter-spacing:1.6px;text-transform:uppercase;
+    background:linear-gradient(100deg,var(--honey),var(--pink) 45%,var(--cyan) 80%,var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{color:#8d89b5;font-size:10.5px;letter-spacing:2px;margin-top:2px}
+
+  .hud{display:flex;gap:6px;justify-content:center;align-items:center;padding:8px 8px 4px;flex-wrap:wrap;flex:0 0 auto}
+  .pill{background:#12102a;border:1px solid #2b2750;border-radius:999px;padding:6px 11px;
+        font-size:12px;font-weight:700;letter-spacing:.4px;color:#c2bfe4;white-space:nowrap}
+  .pill b{color:var(--honey)}
+  button.act{
+    background:linear-gradient(100deg,var(--honey),#ffdf7a);color:#20160a;border:0;border-radius:999px;
+    padding:8px 14px;font-weight:900;font-size:12px;letter-spacing:.9px;cursor:pointer;
+    box-shadow:0 5px 16px rgba(255,194,51,.3);white-space:nowrap;
+  }
+  button.act:active{transform:translateY(1px)}
+  button.ghost{background:#181534;color:#b6b2da;box-shadow:none;border:1px solid #2f2a58}
+
+  /* ---- board area: NEVER scrolls sideways ---- */
+  .board-wrap{
+    flex:1 1 auto;position:relative;overflow:hidden;
+    padding:4px 6px 8px;min-height:0;
+  }
+  #board{position:absolute;left:50%;top:50%;transform-origin:center center;will-change:transform}
+
+  /* ---- tiles: ivory mahjong faces, hard edges, 3D foot ---- */
+  .tile{
+    position:absolute;width:60px;height:78px;border-radius:9px;
+    background:linear-gradient(180deg,var(--face-top) 0%,var(--face-mid) 58%,var(--face-bot) 100%);
+    border:2px solid var(--edge);
+    box-shadow:0 3px 0 var(--edge2), 0 7px 14px rgba(0,0,0,.55),
+               inset 0 2px 0 rgba(255,255,255,.95), inset 0 -3px 0 rgba(120,105,175,.35);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;overflow:hidden;
+    transition:transform .1s ease,box-shadow .12s ease,border-color .12s ease,filter .12s ease;
+  }
+  .tile .em{position:absolute;right:1px;bottom:-3px;font-size:30px;opacity:.17;filter:saturate(1.2);pointer-events:none}
+  .tile .sym{position:relative;font-size:24px;font-weight:900;letter-spacing:.3px;text-shadow:0 1px 0 rgba(255,255,255,.9)}
+  .tile .num{position:relative;font-size:9px;font-weight:800;color:#6b6590;margin-top:3px}
+  .tile .nm{position:relative;font-size:6.5px;font-weight:700;color:#8a84ab;text-transform:uppercase;letter-spacing:.3px;margin-top:1px;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .tile[data-cat="noble"]     .sym{color:#1f7fd6}
+  .tile[data-cat="halogen"]   .sym{color:#0f8a4a}
+  .tile[data-cat="alkali"]    .sym{color:#c2521a}
+  .tile[data-cat="alkaline"]  .sym{color:#9a7300}
+  .tile[data-cat="metalloid"] .sym{color:#6d28c9}
+  .tile[data-cat="nonmetal"]  .sym{color:#177a3a}
+  .tile[data-cat="transition"] .sym{color:#a3660a}
+  .tile[data-cat="post"]      .sym{color:#3a4bb8}
+
+  .tile.free:hover{transform:translateY(-3px) scale(1.02);border-color:#b98600;filter:brightness(1.04)}
+  .tile.sel{border-color:#c99400;box-shadow:0 0 0 3px var(--honey),0 0 26px rgba(255,194,51,.7),0 3px 0 var(--edge2)}
+  .tile.bad{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .tile.gone{pointer-events:none}
+
+  /* blocked tiles: obviously unavailable, but still readable */
+  .tile.blocked{filter:grayscale(.2) brightness(.86);opacity:.92;cursor:default}
+  .tile.blocked .em{opacity:.08}
+
+  /* buried tiles: a clean tile BACK, so nothing ghosts through the stack */
+  .tile .back{
+    position:absolute;inset:0;border-radius:7px;
+    background:
+      repeating-linear-gradient(45deg, rgba(139,92,255,.13) 0 5px, transparent 5px 11px),
+      linear-gradient(180deg,#cdc7e6 0%,#a8a1c9 100%);
+  }
+  .tile.covered{cursor:default;box-shadow:0 2px 0 var(--edge2),0 4px 10px rgba(0,0,0,.45)}
+
+  /* ---- the trip: match burst ---- */
+  .fx{position:absolute;pointer-events:none;z-index:30}
+  .fx-ring{
+    position:absolute;border-radius:50%;
+    border:3px solid rgba(255,255,255,.95);
+    animation:ringOut .72s cubic-bezier(.2,.7,.3,1) forwards;
+  }
+  @keyframes ringOut{
+    0%{transform:translate(-50%,-50%) scale(.15);opacity:1;box-shadow:0 0 30px 8px rgba(63,224,255,.85)}
+    70%{opacity:.55}
+    100%{transform:translate(-50%,-50%) scale(3.4);opacity:0;box-shadow:0 0 0 0 rgba(255,79,154,0)}
+  }
+  .fx-p{
+    position:absolute;width:9px;height:9px;border-radius:50%;
+    animation:spark .95s cubic-bezier(.15,.75,.25,1) forwards;
+  }
+  @keyframes spark{
+    0%{transform:translate(-50%,-50%) scale(1.5);opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0);opacity:0}
+  }
+  .fx-glyph{
+    position:absolute;font-size:17px;animation:glyph .95s ease-out forwards;
+  }
+  @keyframes glyph{
+    0%{transform:translate(-50%,-50%) scale(.4) rotate(0deg);opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot));opacity:0}
+  }
+
+  .overlay{position:fixed;inset:0;background:rgba(3,3,10,.88);display:none;align-items:center;justify-content:center;
+           padding:22px;z-index:60;backdrop-filter:blur(5px)}
+  .overlay.show{display:flex}
+  .card{background:linear-gradient(175deg,#191634,#0c0a1c);border:1px solid #35306b;border-radius:22px;
+        padding:30px 24px;text-align:center;max-width:370px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .card h2{margin:0 0 8px;font-size:25px;letter-spacing:1px;
+    background:linear-gradient(100deg,var(--honey),var(--pink) 60%,var(--cyan));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .card p{color:#9a96bd;margin:0 0 18px;line-height:1.6;font-size:13.5px}
+  .card .big{font-size:50px;margin-bottom:6px}
+  footer{padding:4px 12px 10px;text-align:center;color:#4d4972;font-size:10.5px;flex:0 0 auto}
+  footer a{color:#77739e;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚛️ Atomic Tile Trip</h1>
+  <div class="sub" id="layoutName">MATCH THE ELEMENTS</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⏱ <b id="timer">0:00</b></div>
+  <div class="pill">🃏 <b id="left">0</b> left</div>
+  <button class="act" id="shuffleBtn">🔀 Reshape</button>
+  <button class="act ghost" id="newBtn">🔄 New</button>
+</div>
+
+<div class="board-wrap" id="boardWrap"><div id="board"></div></div>
+
+<footer><a href="/">← All games</a> · Atomic Tile Trip · atomicgaming.ca 🐝</footer>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="big" id="ovEmoji">🎉</div>
+    <h2 id="ovTitle">You cleared it!</h2>
+    <p id="ovText"></p>
+    <button class="act" id="ovBtn">Play Again</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // [symbol, name, atomic number, category, emoji]
+  const ELEMENTS = [
+    ["H","Hydrogen",1,"nonmetal","💧"],   ["He","Helium",2,"noble","🎈"],
+    ["Li","Lithium",3,"alkali","🔋"],     ["Be","Beryllium",4,"alkaline","🪞"],
+    ["B","Boron",5,"metalloid","🧪"],     ["C","Carbon",6,"nonmetal","💎"],
+    ["N","Nitrogen",7,"nonmetal","🌬️"],    ["O","Oxygen",8,"nonmetal","🫧"],
+    ["F","Fluorine",9,"halogen","🦷"],    ["Ne","Neon",10,"noble","💡"],
+    ["Na","Sodium",11,"alkali","🧂"],     ["Mg","Magnesium",12,"alkaline","⚡"],
+    ["Al","Aluminium",13,"post","🥫"],    ["Si","Silicon",14,"metalloid","💻"],
+    ["P","Phosphorus",15,"nonmetal","🔥"],["S","Sulfur",16,"nonmetal","🌋"],
+    ["Cl","Chlorine",17,"halogen","🧴"],  ["Ar","Argon",18,"noble","🌈"],
+    ["K","Potassium",19,"alkali","🍌"],   ["Ca","Calcium",20,"alkaline","🦴"],
+    ["Ti","Titanium",22,"transition","🚀"],["V","Vanadium",23,"transition","🛞"],
+    ["Cr","Chromium",24,"transition","✨"],["Mn","Manganese",25,"transition","🔩"],
+    ["Fe","Iron",26,"transition","🧲"],   ["Co","Cobalt",27,"transition","🎨"],
+    ["Ni","Nickel",28,"transition","🪙"], ["Cu","Copper",29,"transition","🔌"],
+    ["Zn","Zinc",30,"transition","🛡️"],   ["Ga","Gallium",31,"post","🔦"],
+    ["Ge","Germanium",32,"metalloid","📻"],["As","Arsenic",33,"metalloid","☠️"],
+    ["Se","Selenium",34,"nonmetal","🌱"], ["Br","Bromine",35,"halogen","🌊"],
+    ["Kr","Krypton",36,"noble","🎆"],     ["Ag","Silver",47,"transition","🥈"],
+    ["Sn","Tin",50,"post","🥉"],          ["I","Iodine",53,"halogen","🍬"],
+    ["Au","Gold",79,"transition","👑"],   ["Hg","Mercury",80,"transition","🌡️"],
+    ["Pb","Lead",82,"post","⚖️"],         ["U","Uranium",92,"transition","☢️"]
+  ];
+
+  const TW = 60, TH = 78, OX = 9, OY = 11;
+
+  // ---- layout builders -------------------------------------------------
+  // spec = row widths; every row is centred inside maxW so layers nest.
+  function block(spec, layer, maxW, yOff) {
+    const cells = [];
+    spec.forEach((w, y) => {
+      const start = Math.floor((maxW - w) / 2);
+      for (let i = 0; i < w; i++) cells.push({ x: start + i, y: (yOff || 0) + y, l: layer });
+    });
+    return cells;
+  }
+  function ring(w, h, layer) {
+    const cells = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) cells.push({ x, y, l: layer });
+    return cells;
+  }
+
+  const LAYOUTS = [
+    { name:"STEAMSTACK",      cells: () => [...block([8,8,8,8,8,8],0,8), ...block([6,6,6,6],1,8,1), ...block([4,4],2,8,2)] },
+    { name:"DIAMOND",         cells: () => [...block([2,4,6,8,6,4,2],0,8), ...block([2,4,2],1,8,2)] },
+    { name:"CROSSWIND",       cells: () => [...block([2,2,8,8,2,2],0,8), ...block([2,4,4,2],1,8,1)] },
+    { name:"THE RING",        cells: () => [...ring(8,6,0), ...ring(6,4,1).map(c => ({...c, x:c.x+1, y:c.y+1}))] },
+    { name:"LONGSHIP",        cells: () => [...block([10,10,10,10],0,10), ...block([8,8],1,10,1)] },
+    { name:"HOURGLASS",       cells: () => [...block([6,4,2,2,4,6],0,8), ...block([2,2],1,8,2)] },
+    { name:"SQUARE DEAL",     cells: () => [...block([6,6,6,6,6,6],0,6), ...block([4,4,4,4],1,6,1)] },
+    { name:"ARROWHEAD",       cells: () => [...block([2,4,6,8,6,4,2],0,8), ...block([4,4],1,8,2), ...block([2],2,8,3)] }
+  ];
+
+  // ---- state -----------------------------------------------------------
+  const boardEl = document.getElementById("board");
+  const wrapEl  = document.getElementById("boardWrap");
+  const leftEl  = document.getElementById("left");
+  const timerEl = document.getElementById("timer");
+  const nameEl  = document.getElementById("layoutName");
+  const overlay = document.getElementById("overlay");
+  const ovTitle = document.getElementById("ovTitle");
+  const ovText  = document.getElementById("ovText");
+  const ovEmoji = document.getElementById("ovEmoji");
+  const ovBtn   = document.getElementById("ovBtn");
+
+  let tiles = [], selected = null, locked = false;
+  let started = 0, tick = null, layoutIdx = 0, R = 1;
+
+  const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const tileAt = (x,y,l) => tiles.find(t => !t.removed && t.x===x && t.y===y && t.l===l) || null;
+  const symOf  = t => t.querySelector(".sym").textContent;
+
+  function covered(t) {            // is something sitting on top of this tile?
+    for (let l = t.l + 1; l <= 2; l++) if (tileAt(t.x, t.y, l)) return true;
+    return false;
+  }
+  function isFree(t) {
+    if (t.removed || covered(t)) return false;
+    const L = tileAt(t.x-1, t.y, t.l), Rg = tileAt(t.x+1, t.y, t.l);
+    return !L || !Rg;
+  }
+  function anyMove() {
+    const seen = {};
+    for (const t of tiles) {
+      if (t.removed || !isFree(t)) continue;
+      if (seen[t.sym]) return true;
+      seen[t.sym] = true;
+    }
+    return false;
+  }
+  // a reshape/reshuffle must OPEN a move, never close one
+  function ensureMove() {
+    if (anyMove()) return true;
+    const free = tiles.filter(t => !t.removed && isFree(t));
+    if (free.length < 2) return false;
+    const a = free[0], b = free[1];
+    const counts = {};
+    tiles.forEach(t => { if (!t.removed) counts[t.sym] = (counts[t.sym]||0)+1; });
+    const cands = Object.keys(counts).filter(k => counts[k] >= 2);
+    if (!cands.length) return false;
+    const S = cands[Math.floor(Math.random()*cands.length)];
+    const give = target => {
+      if (target.sym === S) return true;
+      const donor = tiles.find(t => !t.removed && t.sym === S && t !== target && t !== a && t !== b);
+      if (!donor) return false;
+      const keep = { sym:target.sym, name:target.name, num:target.num, cat:target.cat, em:target.em };
+      Object.assign(target, { sym:donor.sym, name:donor.name, num:donor.num, cat:donor.cat, em:donor.em });
+      Object.assign(donor, keep);
+      return true;
+    };
+    let ok = give(a) && give(b);
+    if (ok && anyMove()) return true;
+
+    // last resort: re-deal the remaining symbols until a move genuinely exists
+    const alive = tiles.filter(t => !t.removed);
+    for (let i = 0; i < 80 && !anyMove(); i++) {
+      const syms = shuffle(alive.map(t => ({ sym:t.sym, name:t.name, num:t.num, cat:t.cat, em:t.em })));
+      alive.forEach((t, j) => Object.assign(t, syms[j]));
+    }
+    return anyMove();
+  }
+
+  // ---- deal ------------------------------------------------------------
+  function buildCells(idx) {
+    let cells = LAYOUTS[idx].cells();
+    // de-duplicate (a generator may overlap) and keep it even
+    const seen = new Set();
+    cells = cells.filter(c => { const k = c.x+","+c.y+","+c.l; if (seen.has(k)) return false; seen.add(k); return true; });
+    if (cells.length % 2) cells.pop();
+    return cells;
+  }
+
+  function newGame(idx) {
+    layoutIdx = (idx === undefined) ? Math.floor(Math.random()*LAYOUTS.length) : idx;
+    const cells = buildCells(layoutIdx);
+    const pairs = cells.length / 2;
+    const picks = shuffle(ELEMENTS.slice()).slice(0, Math.min(pairs, ELEMENTS.length));
+    while (picks.length < pairs) picks.push(ELEMENTS[Math.floor(Math.random()*ELEMENTS.length)]);
+    const pool = [];
+    for (const e of picks) { pool.push(e); pool.push(e); }
+    shuffle(pool);
+
+    tiles = cells.map((pos, i) => {
+      const [sym,name,num,cat,em] = pool[i];
+      return { ...pos, sym, name, num, cat, em, removed:false };
+    });
+
+    selected = null; locked = false;
+    ensureMove();
+    nameEl.textContent = LAYOUTS[layoutIdx].name + " · MATCH THE ELEMENTS";
+    overlay.classList.remove("show");
+    ovBtn.textContent = "Play Again";
+    render();
+    startTimer();
+  }
+
+  function startTimer() {
+    if (tick) clearInterval(tick);
+    started = Date.now();
+    timerEl.textContent = "0:00";
+    tick = setInterval(() => {
+      const s = Math.floor((Date.now()-started)/1000);
+      timerEl.textContent = Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+    }, 500);
+  }
+
+  // ---- fit the board to the screen: no sideways scrolling, ever --------
+  function fit() {
+    const availW = wrapEl.clientWidth  - 26;
+    const availH = wrapEl.clientHeight - 20;
+    if (!availW || !availH || !boardEl.dataset.w) return;
+    const bw = +boardEl.dataset.w, bh = +boardEl.dataset.h;
+    const s = Math.min(availW/bw, availH/bh, 1.15);
+    boardEl.style.transform = "translate(-50%,-50%) scale(" + s + ")";
+  }
+  window.addEventListener("resize", () => { fit(); });
+  window.addEventListener("orientationchange", () => { setTimeout(fit, 120); });
+
+  // ---- render ----------------------------------------------------------
+  function render() {
+    boardEl.innerHTML = "";
+    let maxX = 0, maxY = 0;
+    for (const t of tiles) {
+      maxX = Math.max(maxX, t.x*TW + t.l*OX + TW);
+      maxY = Math.max(maxY, t.y*TH + t.l*OY + TH);
+    }
+    boardEl.style.width  = maxX + "px";
+    boardEl.style.height = maxY + "px";
+    boardEl.dataset.w = maxX;
+    boardEl.dataset.h = maxY;
+
+    const ordered = tiles.slice().sort((a,b) => a.l-b.l || a.y-b.y || a.x-b.x);
+    for (const t of ordered) {
+      const el = document.createElement("div");
+      el.className = "tile";
+      el.dataset.cat = t.cat;
+      el.style.left = (t.x*TW + t.l*OX) + "px";
+      el.style.top  = (t.y*TH + t.l*OY) + "px";
+      el.innerHTML = covered(t)
+        ? '<span class="back"></span>'                       // buried: show a tile BACK, never a ghost symbol
+        : '<span class="em">' + (t.em||"") + '</span>' +
+          '<span class="sym">' + t.sym + '</span>' +
+          '<span class="num">' + t.num + '</span>' +
+          '<span class="nm">' + t.name + '</span>';
+      if (t.removed) el.style.display = "none";
+      else if (covered(t)) el.classList.add("covered");
+      else if (!isFree(t)) el.classList.add("blocked");
+      else el.classList.add("free");
+      if (selected && !t.removed && selected.x===t.x && selected.y===t.y && selected.l===t.l) el.classList.add("sel");
+      el.addEventListener("click", () => onTile(t, el));
+      t.el = el;
+      boardEl.appendChild(el);
+    }
+    leftEl.textContent = tiles.filter(t => !t.removed).length;
+    fit();
+  }
+
+  // ---- the trip: aurora burst where the pair dissolves ------------------
+  const AURORA = ["#3fe0ff","#8b5cff","#ff4f9a","#ffc233","#4dffb8","#ff8ae0","#c6f24d"];
+  function burst(px, py) {
+    const fx = document.createElement("div");
+    fx.className = "fx";
+    fx.style.left = px + "px";
+    fx.style.top  = py + "px";
+
+    const ring = document.createElement("div");
+    ring.className = "fx-ring";
+    ring.style.width = ring.style.height = "56px";
+    ring.style.left = "0px"; ring.style.top = "0px";
+    fx.appendChild(ring);
+
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.PI*2*i)/n + Math.random()*0.5;
+      const dist = 46 + Math.random()*74;
+      const p = document.createElement("div");
+      p.className = "fx-p";
+      const col = AURORA[Math.floor(Math.random()*AURORA.length)];
+      p.style.background = col;
+      p.style.boxShadow = "0 0 12px 3px " + col;
+      p.style.left = "0px"; p.style.top = "0px";
+      p.style.setProperty("--dx", Math.cos(ang)*dist + "px");
+      p.style.setProperty("--dy", Math.sin(ang)*dist + "px");
+      p.style.animationDelay = (Math.random()*90) + "ms";
+      fx.appendChild(p);
+    }
+    const glyphs = ["✨","✦","★","❋","☄"];
+    for (let i = 0; i < 3; i++) {
+      const g = document.createElement("div");
+      g.className = "fx-glyph";
+      g.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
+      const ang = Math.random()*Math.PI*2, dist = 40 + Math.random()*56;
+      g.style.color = AURORA[Math.floor(Math.random()*AURORA.length)];
+      g.style.left = "0px"; g.style.top = "0px";
+      g.style.setProperty("--dx", Math.cos(ang)*dist + "px");
+      g.style.setProperty("--dy", Math.sin(ang)*dist + "px");
+      g.style.setProperty("--rot", (Math.random()*220-110) + "deg");
+      fx.appendChild(g);
+    }
+    boardEl.appendChild(fx);
+    setTimeout(() => fx.remove(), 1050);
+  }
+  function burstAt(t1, t2) {
+    const cx = ((t1.x*TW + t1.l*OX) + (t2.x*TW + t2.l*OX) + TW) / 2;
+    const cy = ((t1.y*TH + t1.l*OY) + (t2.y*TH + t2.l*OY) + TH) / 2;
+    burst(cx, cy);
+  }
+
+  // ---- play ------------------------------------------------------------
+  function onTile(t, el) {
+    if (locked || t.removed || !isFree(t)) return;
+
+    if (!selected) { selected = t; render(); return; }
+    if (selected.x===t.x && selected.y===t.y && selected.l===t.l) { selected = null; render(); return; }
+
+    if (selected.sym === t.sym) {
+      const a = selected; selected = null; locked = true;
+
+      // grow into the trip, then vanish
+      [a, t].forEach(x => { const e = x.el; if (e) { e.style.transition = "transform .26s ease, opacity .26s ease"; e.style.transform += " scale(1.18)"; e.style.opacity = ".2"; } });
+      burstAt(a, t);
+
+      setTimeout(() => {
+        a.removed = true; t.removed = true;
+        locked = false;
+        const n = tiles.filter(x => !x.removed).length;
+        if (n === 0) { render(); win(); return; }
+        const ok = ensureMove();     // may re-deal symbols, so paint AFTER it
+        render();
+        if (!ok) stuck();
+      }, 190);
+    } else {
+      el.classList.add("bad");
+      selected = null;
+      setTimeout(() => { el.classList.remove("bad"); render(); }, 300);
+    }
+  }
+
+  function win() {
+    clearInterval(tick);
+    const s = Math.floor((Date.now()-started)/1000);
+    ovEmoji.textContent = "🎉";
+    ovTitle.textContent = "You cleared it!";
+    ovText.textContent = "Every element pair matched in " + Math.floor(s/60) + "m " + (s%60) + "s. Nice trip, Atom!";
+    ovBtn.textContent = "🔀 New Shape";
+    overlay.dataset.mode = "new";
+    overlay.classList.add("show");
+  }
+  function stuck() {
+    ovEmoji.textContent = "😅";
+    ovTitle.textContent = "No moves left";
+    ovText.textContent = "Every free tile is different. Reshape to mix them and keep going!";
+    ovBtn.textContent = "🔀 Reshape";
+    overlay.dataset.mode = "reshape";
+    overlay.classList.add("show");
+  }
+
+  // Reshape: change the stack shape WITHOUT ever orphaning a pair.
+  // The symbol multiset must be preserved exactly — dropping a tile would leave its
+  // partner all alone, which shows up as an odd tile count and an unwinnable board.
+  function reshape() {
+    const alive = tiles.filter(t => !t.removed);
+    const keep = alive.length;
+    if (keep === 0) { newGame(); return; }
+
+    let target = null;
+    for (let k = 1; k <= LAYOUTS.length; k++) {
+      const idx = (layoutIdx + k) % LAYOUTS.length;
+      if (buildCells(idx).length === keep) { target = idx; break; }
+    }
+
+    const syms = shuffle(alive.map(t => ({sym:t.sym, name:t.name, num:t.num, cat:t.cat, em:t.em})));
+
+    if (target === null) {
+      // no shape fits this many tiles: keep the shape, just re-deal the symbols in place
+      alive.forEach((t, i) => Object.assign(t, syms[i]));
+      tiles = alive;
+    } else {
+      const cells = buildCells(target);
+      cells.forEach((pos, i) => Object.assign(alive[i], pos, syms[i]));
+      tiles = alive;
+      layoutIdx = target;
+      nameEl.textContent = LAYOUTS[layoutIdx].name + " · MATCH THE ELEMENTS";
+    }
+
+    selected = null;
+    ensureMove();
+    overlay.classList.remove("show");
+    ovBtn.textContent = "Play Again";
+    overlay.dataset.mode = "";
+    render();
+  }
+
+  document.getElementById("shuffleBtn").addEventListener("click", reshape);
+  document.getElementById("newBtn").addEventListener("click", () => newGame());
+  ovBtn.addEventListener("click", () => { overlay.dataset.mode === "reshape" ? reshape() : newGame(); });
+
+  // expose a tiny harness for automated testing
+  window.__ATT = { tiles: () => tiles, layoutIdx: () => layoutIdx, fit, newGame, buildCells, LAYOUTS };
+
+  newGame();
+})();
+</script>
+</body>
+</html>
