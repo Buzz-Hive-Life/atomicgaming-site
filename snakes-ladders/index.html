@@ -456,27 +456,48 @@
 
   // ---------- camera fit ----------
   function fitCamera() {
-    var aspect = window.innerWidth / window.innerHeight;
-    camera.aspect = aspect;
+    var w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
 
-    // Fit the BOARD's width to the screen, not a world-space guess: on a phone
-    // the horizontal field of view is the binding constraint and the old fixed
-    // distance cropped the board off both edges.
-    var vfov = camera.fov * Math.PI / 180;
-    var halfBoard = 6.05;                                 // 10.9 wide board + a little margin
-    var hfovHalf = Math.atan(Math.tan(vfov / 2) * aspect);
-    var distW = halfBoard / Math.tan(hfovHalf);
-    var distH = halfBoard / Math.tan(vfov / 2);
-    var dist = Math.max(distW, distH * 0.72);
+    // Fit the whole board AND the floating die inside the safe area, on BOTH axes.
+    // The first version only fitted the board's width, so on a tall phone the top
+    // and bottom rows ran off the screen.
+    var pts = [];
+    [[-5.7, 0.30, -5.7], [5.7, 0.30, -5.7], [-5.7, 0.30, 5.7], [5.7, 0.30, 5.7],
+     [-5.7, -1.30, -5.7], [5.7, -1.30, -5.7], [-5.7, -1.30, 5.7], [5.7, -1.30, 5.7],
+     [-3.4, 3.10, -6.4], [-2.4, 3.10, -6.4], [-4.4, 3.10, -6.4]]
+      .forEach(function (a) { pts.push(new THREE.Vector3(a[0], a[1], a[2])); });
 
-    // steeper on tall screens so the square board fills more of the height
-    var dir = new THREE.Vector3(0, aspect < 0.9 ? 1.42 : 1.0, 1.0).normalize();
+    var dir = new THREE.Vector3(0, 1.30, 1.0).normalize();
+    var dist = 24;
+
+    var maxX = 0.90;                 // horizontal safe fraction of the half-width
+    var topNDC = 1 - 2 * 0.13;       // leave room for the title
+    var botNDC = -1 + 2 * 0.19;      // leave room for the control panels
+
+    for (var iter = 0; iter < 16; iter++) {
+      camera.position.copy(dir.clone().multiplyScalar(dist));
+      camera.lookAt(0, 0, 0.2);
+      camera.updateMatrixWorld(true);
+
+      var need = 1;
+      for (var i = 0; i < pts.length; i++) {
+        var v = pts[i].clone().project(camera);
+        var fx = Math.abs(v.x) / maxX;
+        var fy = 1;
+        if (v.y > topNDC) fy = v.y / topNDC;
+        else if (v.y < botNDC) fy = botNDC / v.y;
+        if (fx > need) need = fx;
+        if (fy > need) need = fy;
+      }
+      if (need <= 1.004) break;
+      dist *= need * 1.006;
+    }
     camera.position.copy(dir.multiplyScalar(dist));
-    camera.lookAt(0, 0, 0.3);
+    camera.lookAt(0, 0, 0.2);
   }
 
-  // ---------- animation loop ----------
   var lastTickMs = 0;
   function tick() {
     var now = performance.now();
@@ -700,7 +721,12 @@
       if (state.busy) return false;
       holdBusy(); takeTurn(v); return true;
     },
-    cam: function () { return camera.position.toArray().map(function (v) { return Math.round(v * 100) / 100; }); }
+    cam: function () { return camera.position.toArray().map(function (v) { return Math.round(v * 100) / 100; }); },
+    // project a world point to normalised screen coords (0..1, y down) — used to prove the fit
+    proj: function (x, y, z) {
+      var v = new THREE.Vector3(x, y, z).project(camera);
+      return [(v.x + 1) / 2, (1 - v.y) / 2];
+    }
   };
 })();
 </script>
