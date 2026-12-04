@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🧪 Element Mahjong — AtomicGaming.ca</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+<style>
+  :root{
+    --bg:#07070f; --ink:#f2f2ff; --muted:#8f8fb5;
+    --honey:#ffc233; --cyan:#3fe0ff; --pink:#ff4f9a;
+    --l0:#1a1a38; --l1:#22224a; --l2:#2b2b5c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:radial-gradient(1100px 700px at 50% -10%,#1e1140 0%,transparent 60%),var(--bg);
+    color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;flex-direction:column;min-height:100%;
+  }
+  header{padding:14px 14px 6px;text-align:center;flex:0 0 auto}
+  h1{
+    margin:0;font-size:clamp(18px,5vw,26px);font-weight:900;letter-spacing:1.5px;text-transform:uppercase;
+    background:linear-gradient(100deg,var(--honey),var(--pink) 60%,var(--cyan));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{color:var(--muted);font-size:12px;letter-spacing:1.5px;margin-top:3px}
+
+  .hud{
+    display:flex;gap:8px;justify-content:center;align-items:center;
+    padding:10px 12px;flex-wrap:wrap;flex:0 0 auto;
+  }
+  .pill{
+    background:#14142c;border:1px solid #2a2a55;border-radius:999px;
+    padding:7px 14px;font-size:13px;font-weight:700;letter-spacing:.5px;color:#c9c9ea;
+  }
+  .pill b{color:var(--honey)}
+  button.act{
+    background:linear-gradient(100deg,var(--honey),#ffdf7a);color:#221806;border:0;
+    border-radius:999px;padding:9px 18px;font-weight:900;font-size:13px;letter-spacing:1px;
+    cursor:pointer;box-shadow:0 6px 18px rgba(255,194,51,.28);
+  }
+  button.act:active{transform:translateY(1px)}
+  button.ghost{background:#1b1b38;color:#b9b9dd;box-shadow:none;border:1px solid #2f2f60}
+
+  .board-wrap{flex:1 1 auto;overflow:auto;padding:8px 10px 26px;display:flex;justify-content:center;align-items:flex-start}
+  #board{position:relative;margin:0 auto}
+
+  .tile{
+    position:absolute;width:58px;height:76px;border-radius:9px;
+    background:linear-gradient(170deg,var(--l0),#131330);
+    border:1px solid #3a3a6e;
+    box-shadow:0 3px 0 #0a0a18, 0 6px 14px rgba(0,0,0,.5);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;transition:transform .1s ease,box-shadow .12s ease,border-color .12s ease;
+    font-weight:800;line-height:1;
+  }
+  .tile.l1{background:linear-gradient(170deg,var(--l1),#1a1a40)}
+  .tile.l2{background:linear-gradient(170deg,var(--l2),#232350)}
+  .tile .sym{font-size:25px;letter-spacing:.5px}
+  .tile .num{font-size:9px;color:#9d9dc4;margin-top:5px;letter-spacing:.5px}
+  .tile .nm{font-size:7.5px;color:#7f7fa8;margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+
+  .tile.blocked{opacity:.55;cursor:default;filter:saturate(.5)}
+  .tile.free:hover{transform:translateY(-3px);border-color:var(--honey);box-shadow:0 8px 22px rgba(255,194,51,.28)}
+  .tile.sel{border-color:var(--honey);box-shadow:0 0 0 2px var(--honey),0 0 22px rgba(255,194,51,.55);transform:translateY(-3px)}
+  .tile.bad{animation:shake .32s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .tile.gone{opacity:0;transform:scale(.6);transition:opacity .22s,transform .22s;pointer-events:none}
+
+  .tile[data-cat="noble"]   .sym{color:#8ad4ff}
+  .tile[data-cat="halogen"] .sym{color:#7CF3A0}
+  .tile[data-cat="alkali"]  .sym{color:#ff9f6e}
+  .tile[data-cat="alkaline"] .sym{color:#ffd76e}
+  .tile[data-cat="metalloid"] .sym{color:#d59bff}
+  .tile[data-cat="nonmetal"] .sym{color:#9dffb0}
+  .tile[data-cat="transition"] .sym{color:#ffd166}
+  .tile[data-cat="post"] .sym{color:#b8c6ff}
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(4,4,12,.86);display:none;
+    align-items:center;justify-content:center;padding:24px;z-index:50;backdrop-filter:blur(4px);
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:linear-gradient(175deg,#191934,#0e0e1f);border:1px solid #35356b;border-radius:22px;
+    padding:32px 26px;text-align:center;max-width:380px;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  .card h2{margin:0 0 10px;font-size:26px;letter-spacing:1px;
+    background:linear-gradient(100deg,var(--honey),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card p{color:var(--muted);margin:0 0 20px;line-height:1.6;font-size:14px}
+  .card .big{font-size:54px;margin-bottom:8px}
+  footer{padding:10px 14px 16px;text-align:center;color:#55557c;font-size:11px;flex:0 0 auto}
+  footer a{color:#7d7da8;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧪 Element Mahjong</h1>
+  <div class="sub">MATCH THE ELEMENTS · ATOMICGAMING.CA</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⏱ <b id="timer">0:00</b></div>
+  <div class="pill">🃏 <b id="left">80</b> left</div>
+  <button class="act" id="shuffleBtn">🔀 Shuffle</button>
+  <button class="act ghost" id="newBtn">🔄 New Game</button>
+</div>
+
+<div class="board-wrap"><div id="board"></div></div>
+
+<footer>
+  <a href="/">← All games</a> · Element Mahjong · AtomicGaming.ca 🐝
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="big">🎉</div>
+    <h2 id="ovTitle">You cleared it!</h2>
+    <p id="ovText"></p>
+    <button class="act" id="ovBtn">Play Again</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---- the periodic table (symbol, name, number, category) ----
+  const ELEMENTS = [
+    ["H","Hydrogen",1,"nonmetal"],   ["He","Helium",2,"noble"],
+    ["Li","Lithium",3,"alkali"],     ["Be","Beryllium",4,"alkaline"],
+    ["B","Boron",5,"metalloid"],     ["C","Carbon",6,"nonmetal"],
+    ["N","Nitrogen",7,"nonmetal"],   ["O","Oxygen",8,"nonmetal"],
+    ["F","Fluorine",9,"halogen"],    ["Ne","Neon",10,"noble"],
+    ["Na","Sodium",11,"alkali"],     ["Mg","Magnesium",12,"alkaline"],
+    ["Al","Aluminium",13,"post"],    ["Si","Silicon",14,"metalloid"],
+    ["P","Phosphorus",15,"nonmetal"],["S","Sulfur",16,"nonmetal"],
+    ["Cl","Chlorine",17,"halogen"],  ["Ar","Argon",18,"noble"],
+    ["K","Potassium",19,"alkali"],   ["Ca","Calcium",20,"alkaline"],
+    ["Ti","Titanium",22,"transition"],["V","Vanadium",23,"transition"],
+    ["Cr","Chromium",24,"transition"],["Mn","Manganese",25,"transition"],
+    ["Fe","Iron",26,"transition"],   ["Co","Cobalt",27,"transition"],
+    ["Ni","Nickel",28,"transition"], ["Cu","Copper",29,"transition"],
+    ["Zn","Zinc",30,"transition"],   ["Ga","Gallium",31,"post"],
+    ["Ge","Germanium",32,"metalloid"],["As","Arsenic",33,"metalloid"],
+    ["Se","Selenium",34,"nonmetal"], ["Br","Bromine",35,"halogen"],
+    ["Kr","Krypton",36,"noble"],     ["Ag","Silver",47,"transition"],
+    ["Sn","Tin",50,"post"],          ["I","Iodine",53,"halogen"],
+    ["Au","Gold",79,"transition"],   ["Hg","Mercury",80,"transition"],
+    ["Pb","Lead",82,"post"],         ["U","Uranium",92,"transition"]
+  ];
+
+  const TW = 58, TH = 76;      // tile size
+  const OX = 11, OY = 13;      // per-layer visual offset
+
+  // ---- layout: 3-layer pyramid, 80 tiles ----
+  function buildLayout() {
+    const L = [];
+    const layers = [
+      { l:0, x0:0, y0:0, cols:8, rows:6 },
+      { l:1, x0:1, y0:1, cols:6, rows:4 },
+      { l:2, x0:2, y0:2, cols:4, rows:2 }
+    ];
+    for (const L0 of layers)
+      for (let r = 0; r < L0.rows; r++)
+        for (let c = 0; c < L0.cols; c++)
+          L.push({ x: L0.x0 + c, y: L0.y0 + r, l: L0.l });
+    return L;
+  }
+
+  const boardEl  = document.getElementById("board");
+  const leftEl   = document.getElementById("left");
+  const timerEl  = document.getElementById("timer");
+  const overlay  = document.getElementById("overlay");
+  const ovTitle  = document.getElementById("ovTitle");
+  const ovText   = document.getElementById("ovText");
+
+  let tiles = [];       // {x,y,l,sym,name,num,cat,el,removed}
+  let selected = null;
+  let locked = false;
+  let started = null, tick = null;
+
+  const key = (x, y, l) => x + "," + y + "," + l;
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function newGame() {
+    const layout = buildLayout();                       // 80 slots
+    const pairs = layout.length / 2;                    // 40 pairs
+    const pool = [];
+    const picks = shuffle(ELEMENTS.slice()).slice(0, pairs);
+    for (const e of picks) { pool.push(e); pool.push(e); }
+    shuffle(pool);
+
+    tiles = layout.map((pos, i) => {
+      const [sym, name, num, cat] = pool[i];
+      return { ...pos, sym, name, num, cat, el: null, removed: false };
+    });
+
+    selected = null; locked = false;
+    ensureMove();                                       // never deal an unplayable board
+    overlay.classList.remove("show");
+    render();
+    startTimer();
+  }
+
+  function startTimer() {
+    if (tick) clearInterval(tick);
+    started = Date.now();
+    timerEl.textContent = "0:00";
+    tick = setInterval(() => {
+      const s = Math.floor((Date.now() - started) / 1000);
+      timerEl.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }, 500);
+  }
+
+  // ---- geometry helpers ----
+  function tileAt(x, y, l) {
+    return tiles.find(t => !t.removed && t.x === x && t.y === y && t.l === l) || null;
+  }
+  function isFree(t) {
+    if (t.removed) return false;
+    for (let l = t.l + 1; l <= 2; l++) if (tileAt(t.x, t.y, l)) return false;   // something on top
+    const left  = tileAt(t.x - 1, t.y, t.l);
+    const right = tileAt(t.x + 1, t.y, t.l);
+    return !left || !right;                                                     // at least one side open
+  }
+  function anyMove() {
+    const free = tiles.filter(t => !t.removed && isFree(t));
+    const seen = {};
+    for (const t of free) {
+      if (seen[t.sym]) return true;
+      seen[t.sym] = true;
+    }
+    return false;
+  }
+
+  // A shuffle that leaves no possible move is a dead end, not a game. Force at least
+  // one matching pair onto two FREE tiles by swapping symbols with the holders of a
+  // duplicated element — the board always stays playable.
+  function ensureMove() {
+    if (anyMove()) return true;
+    const free = tiles.filter(t => !t.removed && isFree(t));
+    if (free.length < 2) return false;
+
+    const a = free[0], b = free[1];
+    const counts = {};
+    tiles.forEach(t => { if (!t.removed) counts[t.sym] = (counts[t.sym] || 0) + 1; });
+    const cands = Object.keys(counts).filter(k => counts[k] >= 2);
+    if (!cands.length) return false;
+    const S = cands[Math.floor(Math.random() * cands.length)];
+
+    const give = (target) => {
+      if (target.sym === S) return true;
+      const donor = tiles.find(t => !t.removed && t.sym === S && t !== target && t !== a && t !== b);
+      if (!donor) return false;
+      const keep = { sym: target.sym, name: target.name, num: target.num, cat: target.cat };
+      Object.assign(target, { sym: donor.sym, name: donor.name, num: donor.num, cat: donor.cat });
+      Object.assign(donor, keep);
+      return true;
+    };
+
+    return give(a) && give(b);
+  }
+
+  // ---- render ----
+  function render() {
+    boardEl.innerHTML = "";
+    // board size
+    let maxX = 0, maxY = 0;
+    for (const t of tiles) {
+      maxX = Math.max(maxX, t.x * TW + t.l * OX + TW);
+      maxY = Math.max(maxY, t.y * TH + t.l * OY + TH);
+    }
+    boardEl.style.width  = maxX + "px";
+    boardEl.style.height = maxY + "px";
+
+    // draw lower layers first so upper layers stack on top
+    const ordered = tiles.slice().sort((a, b) => a.l - b.l || a.y - b.y || a.x - b.x);
+
+    for (const t of ordered) {
+      const el = document.createElement("div");
+      el.className = "tile l" + t.l;
+      el.dataset.cat = t.cat;
+      el.style.left = (t.x * TW + t.l * OX) + "px";
+      el.style.top  = (t.y * TH + t.l * OY) + "px";
+      el.innerHTML = '<span class="sym">' + t.sym + '</span>' +
+                     '<span class="num">' + t.num + '</span>' +
+                     '<span class="nm">' + t.name + '</span>';
+      if (t.removed) { el.style.display = "none"; }
+      else if (!isFree(t)) el.classList.add("blocked");
+      else el.classList.add("free");
+      if (selected && !t.removed && selected.x === t.x && selected.y === t.y && selected.l === t.l)
+        el.classList.add("sel");
+      el.addEventListener("click", () => onTile(t, el));
+      t.el = el;
+      boardEl.appendChild(el);
+    }
+    updateLeft();
+  }
+
+  function updateLeft() {
+    const n = tiles.filter(t => !t.removed).length;
+    leftEl.textContent = n;
+    return n;
+  }
+
+  // ---- gameplay ----
+  function onTile(t, el) {
+    if (locked || t.removed) return;
+    if (!isFree(t)) return;
+
+    if (!selected) {
+      selected = t;
+      render();
+      return;
+    }
+    if (selected.x === t.x && selected.y === t.y && selected.l === t.l) {
+      selected = null; render(); return;     // deselect
+    }
+    if (selected.sym === t.sym) {
+      // match!
+      const a = selected, b = t;
+      selected = null; locked = true;
+      a.removed = true; b.removed = true;
+      render();
+      locked = false;
+      const n = updateLeft();
+      if (n === 0) { win(); return; }
+      if (!ensureMove()) { stuck(); return; }
+    } else {
+      // wrong pair
+      const bad = el;
+      bad.classList.add("bad");
+      selected = null;
+      setTimeout(() => { bad.classList.remove("bad"); render(); }, 320);
+    }
+  }
+
+  function win() {
+    clearInterval(tick);
+    const s = Math.floor((Date.now() - started) / 1000);
+    ovTitle.textContent = "You cleared it! 🎉";
+    ovText.textContent = "All 40 element pairs matched in " +
+      Math.floor(s / 60) + "m " + (s % 60) + "s. Nice work, Atom!";
+    overlay.classList.add("show");
+  }
+
+  function stuck() {
+    ovTitle.textContent = "No moves left 😅";
+    ovText.textContent = "Every free tile is different. Shuffle to mix them and keep going!";
+    document.getElementById("ovBtn").textContent = "🔀 Shuffle";
+    overlay.classList.add("show");
+    overlay.dataset.mode = "shuffle";
+  }
+
+  function doShuffle() {
+    // keep only remaining tiles, reshuffle their symbols
+    const alive = tiles.filter(t => !t.removed);
+    const syms = shuffle(alive.map(t => ({ sym:t.sym, name:t.name, num:t.num, cat:t.cat })));
+    alive.forEach((t, i) => Object.assign(t, syms[i]));
+    selected = null;
+    ensureMove();                                   // a shuffle must open a move, not close one
+    overlay.classList.remove("show");
+    document.getElementById("ovBtn").textContent = "Play Again";
+    overlay.dataset.mode = "";
+    render();
+  }
+
+  // ---- wiring ----
+  document.getElementById("shuffleBtn").addEventListener("click", doShuffle);
+  document.getElementById("newBtn").addEventListener("click", newGame);
+  document.getElementById("ovBtn").addEventListener("click", () => {
+    if (overlay.dataset.mode === "shuffle") doShuffle();
+    else newGame();
+  });
+
+  newGame();
+})();
+</script>
+</body>
+</html>
