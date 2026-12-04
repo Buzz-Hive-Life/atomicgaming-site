@@ -64,6 +64,16 @@
              text-shadow:0 0 10px var(--neon),0 0 3px rgba(0,0,0,.95);margin-top:4px}
   .tile .num{font-size:10.5px;font-weight:800;color:#b9b5e0;letter-spacing:.5px}
 
+  .tile[data-layer="1"]{
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,.8),
+      0 0 12px -1px var(--neon),
+      0 0 26px -6px var(--neon),
+      0 7px 0 #04040c,
+      0 16px 26px rgba(0,0,0,.85),
+      0 2px 0 rgba(255,255,255,.10) inset,
+      inset 0 1px 0 rgba(255,255,255,.26);
+  }
   .tile[data-cat="noble"]     {--neon:#5cc8ff}
   .tile[data-cat="halogen"]   {--neon:#4cf29a}
   .tile[data-cat="alkali"]    {--neon:#ff9d66}
@@ -328,6 +338,7 @@
   ];
 
   const TW = 72, TH = 94;
+  const LIFTX = 11, LIFTY = 13;   // how far a raised layer is drawn up-and-right
   const BOARD_SIZE = 24;   // 12 pairs — every silhouette can host this, except BOLT
 
   const boardEl = document.getElementById("board");
@@ -474,15 +485,40 @@
     return out;
   }
 
+  // Mahjong stacks, done properly: every raised tile sits ON another tile.
+  // A shape of `want` tiles therefore uses (want - p) footprints, with p of them
+  // carrying a second tile at layer 1. The tile underneath shows its back and is
+  // unplayable until the one on top is matched away.
+  function stackFor(idx, want) {
+    const p = Math.max(2, Math.round(want * 0.22));
+    const base = shapeCells(idx, want - p);
+    if (!base || base.length !== want - p) return null;
+
+    const k = (x, y) => x + "," + y;
+    const set = new Set(base.map(c => k(c.x, c.y)));
+    let interior = base.filter(c =>
+      set.has(k(c.x - 1, c.y)) && set.has(k(c.x + 1, c.y)) &&
+      set.has(k(c.x, c.y - 1)) && set.has(k(c.x, c.y + 1)));
+    if (interior.length < p) interior = base.slice();   // small shapes: fall back to any
+    shuffle(interior);
+
+    const out = base.map(c => ({ x: c.x, y: c.y, l: 0 }));
+    for (let i = 0; i < p && i < interior.length; i++) {
+      out.push({ x: interior[i].x, y: interior[i].y, l: 1 });
+    }
+    return out;
+  }
+
   function buildCells(idx) {
-    const cells = shapeCells(idx, shapeTotal(idx)) || [];
+    const total = shapeTotal(idx);
+    const cells = stackFor(idx, total) || shapeCells(idx, total) || [];
     if (cells.length % 2) cells.pop();
     return cells;
   }
 
   function newGame(idx) {
     const blank = pos => ({ ...pos, sym:"", name:"", num:"", cat:"nonmetal", em:"", removed:false });
-    const canHost = i => (shapeCells(i, BOARD_SIZE) || []).length === BOARD_SIZE;
+    const canHost = i => (stackFor(i, BOARD_SIZE) || []).length === BOARD_SIZE;
 
     let start = (idx === undefined) ? Math.floor(Math.random()*LAYOUTS.length) : idx;
     if (!canHost(start)) {                       // BOLT is small: walk on to one that fits
@@ -492,7 +528,7 @@
       }
     }
     layoutIdx = start;
-    tiles = (shapeCells(layoutIdx, BOARD_SIZE) || []).map(blank);
+    tiles = (stackFor(layoutIdx, BOARD_SIZE) || []).map(blank);
     if (!dealSolvable(tiles)) dealSolvable(tiles);
     selected = null; locked = false;
     nameEl.textContent = LAYOUTS[layoutIdx].name + " · match the elements";
@@ -531,7 +567,10 @@
   function render() {
     boardEl.innerHTML = "";
     let maxX = 0, maxY = 0;
-    for (const t of tiles) { maxX = Math.max(maxX, t.x*TW + TW); maxY = Math.max(maxY, t.y*TH + TH); }
+    for (const t of tiles) {
+      maxX = Math.max(maxX, t.x*TW + t.l*LIFTX + TW);
+      maxY = Math.max(maxY, t.y*TH + TH);
+    }
     boardEl.style.width = maxX + "px"; boardEl.style.height = maxY + "px";
     boardEl.dataset.w = maxX; boardEl.dataset.h = maxY;
 
@@ -539,8 +578,10 @@
       const el = document.createElement("div");
       el.className = "tile";
       el.dataset.cat = t.cat;
-      el.style.left = (t.x*TW) + "px";
-      el.style.top  = (t.y*TH) + "px";
+      el.dataset.layer = String(t.l || 0);
+      el.style.left = (t.x*TW + t.l*LIFTX) + "px";
+      el.style.top  = (t.y*TH - t.l*LIFTY) + "px";
+      el.style.zIndex = String(10 + t.l);
       el.innerHTML = covered(t)
         ? '<span class="back"></span>'
         : '<span class="em">' + (t.em||"") + '</span>' +
@@ -707,12 +748,12 @@
     const off = Math.floor(Math.random() * others.length);
     for (let k = 0; k < others.length; k++) {
       const idx = others[(off + k) % others.length];
-      const c = shapeCells(idx, want);
+      const c = stackFor(idx, want);
       if (c && c.length === want) { target = idx; cells = c; break; }
     }
     if (!cells) {                                  // nothing fits: keep this shape, re-filled
       target = layoutIdx;
-      cells = shapeCells(layoutIdx, want) || [];
+      cells = stackFor(layoutIdx, want) || shapeCells(layoutIdx, want) || [];
     }
     if (cells.length !== want) {                   // absolute last resort, never strand a tile
       const W = Math.max(2, Math.min(6, Math.round(Math.sqrt(want))));
