@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- TODO: Set the document title to the name of your application -->
+    <title>Atomic Snakes &amp; Ladders</title>
+    <meta name="description" content="Atomic Snakes &amp; Ladders">
+    <meta name="author" content="Lovable" />
+
+    <!-- TODO: Update og:title to match your application name -->
+    
+    
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/MRMOqBAdVXhONbnFnMrQLIX5zBi2/social-images/social-1774848038115-Screenshot_2026-03-30_1.06.31_AM-removebg-preview.webp">
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@Lovable" />
+    <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/MRMOqBAdVXhONbnFnMrQLIX5zBi2/social-images/social-1774848038115-Screenshot_2026-03-30_1.06.31_AM-removebg-preview.webp">
+    <meta property="og:title" content="Atomic Snakes &amp; Ladders">
+  <meta name="twitter:title" content="Atomic Snakes &amp; Ladders">
+  <meta property="og:description" content="Atomic Snakes &amp; Ladders">
+  <meta name="twitter:description" content="Atomic Snakes &amp; Ladders">
+  <script>
+/* Served under /snakes-ladders/, but the app's router has no basename and only
+   knows "/". Strip the base before React Router boots, then put the real address
+   back AFTER the app has mounted (restoring earlier races the router's init and
+   it 404s). The original functions are captured first so the restore cannot be
+   double-prefixed by our own override. */
+(function () {
+  var BASE = "/snakes-ladders";
+  if (location.pathname.indexOf(BASE) !== 0) return;
+  var origReplace = history.replaceState.bind(history);
+  var origPush = history.pushState.bind(history);
+  origReplace(history.state, "", "/");
+  history.pushState = function (st, t, u) {
+    return origPush(st, t, typeof u === "string" ? BASE + u : u);
+  };
+  history.replaceState = function (st, t, u) {
+    return origReplace(st, t, typeof u === "string" ? BASE + u : u);
+  };
+  setTimeout(function () { origReplace(history.state, "", BASE + "/"); }, 1200);
+})();
+</script>
+<script type="module" crossorigin src="/assets/index-DsOSl7lU.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BwY7Z8b_.css">
+
+<style>
+	#lovable-badge {
+		--badge-bg: #1b1b1b;
+		--badge-text: #c5c1b9;
+		--badge-text-hover: #dcdad5;
+		--badge-radius: 6px;
+		--badge-padding: 8px;
+		--badge-gap: 6px;
+		--badge-shadow: 
+			0 0 0 1px rgba(0, 0, 0, 0.88),
+			0 1px 0 0 rgba(0, 0, 0, 0.04),
+			0 2px 2px -1px rgba(0, 0, 0, 0.08),
+			0 4px 4px -2px rgba(0, 0, 0, 0.08),
+			0 8px 8px -4px rgba(0, 0, 0, 0.08),
+			0 16px 16px -8px rgba(0, 0, 0, 0.08);
+		--badge-transition-duration: 0.2s;
+		--badge-transition-easing: cubic-bezier(0.16, 1, 0.32, 1);
+		--focus-color: #575ECF;
+		--focus-offset: 2px;
+		--focus-width: 2px;
+		
+		position: fixed;
+		bottom: 12px;
+		right: 12px;
+		height: 24px;
+		display: flex;
+		align-items: center;
+		z-index: 1000000;
+		background-color: var(--badge-bg) !important;
+		color: var(--badge-text) !important;
+		border-radius: var(--badge-radius);
+		box-shadow: var(--badge-shadow) !important;
+		font-size: 12px;
+		font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+		font-weight: 400 !important;
+		text-transform: none !important;
+		font-feature-settings: normal !important;
+		transform: translateZ(0);
+		will-change: transform, opacity;
+		transition: opacity var(--badge-transition-duration) var(--badge-transition-easing);
+	}
+
+	#lovable-badge.closing {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	#lovable-badge-cta {
+		display: flex;
+		align-items: baseline;
+		gap: var(--badge-gap);
+		box-sizing: border-box;
+		padding: 4px var(--badge-padding) 0;
+		height: 100%;
+		color: inherit;
+		text-decoration: none;
+		white-space: nowrap;
+		border-radius: var(--badge-radius) 0 0 var(--badge-radius);
+		transition: 
+			background-color var(--badge-transition-duration) ease,
+			color var(--badge-transition-duration) ease,
+			transform 0.1s ease;
+	}
+
+	#lovable-badge-cta:hover {
+		background: rgba(255, 255, 255, 0.04);
+		color: var(--badge-text-hover);
+	}
+
+	#lovable-badge-cta:active {
+		transform: scale(0.98);
+	}
+
+	#lovable-badge-cta:focus {
+		outline: none;
+	}
+
+	#lovable-badge-cta:focus-visible {
+		outline: var(--focus-width) solid var(--focus-color);
+		outline-offset: var(--focus-offset);
+		z-index: 1;
+	}
+
+	#lovable-badge-text {
+		line-height: 1;
+	}
+
+	/* The wordmark baseline sits at y=12 of the 16px logo; an empty 12px box
+	   makes that the flex baseline so the text aligns to it on any system font. */
+	#lovable-badge-logo {
+		position: relative;
+		display: block;
+		width: 52px;
+		height: 12px;
+	}
+
+	#lovable-badge-logo svg {
+		position: absolute;
+		top: 0;
+		left: 0;
+	}
+
+	#lovable-badge-divider {
+		width: 1px;
+		height: 24px;
+		background-color: rgba(255, 255, 255, 0.04);
+		flex-shrink: 0;
+	}
+
+	#lovable-badge-close {
+		width: 24px;
+		height: 24px;
+		min-width: 24px;
+		min-height: 24px;
+		cursor: pointer;
+		background: none;
+		border: none;
+		padding: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 0 var(--badge-radius) var(--badge-radius) 0;
+		flex-shrink: 0;
+		transition: 
+			background-color var(--badge-transition-duration) ease,
+			transform 0.1s ease;
+	}
+
+	#lovable-badge-close:hover {
+		background: rgba(255, 255, 255, 0.04);
+	}
+
+	#lovable-badge-close:active {
+		transform: scale(0.92);
+	}
+
+	#lovable-badge-close:focus {
+		outline: none;
+	}
+
+	#lovable-badge-close:focus-visible {
+		outline: var(--focus-width) solid var(--focus-color);
+		outline-offset: calc(var(--focus-offset) * -1);
+		z-index: 1;
+	}
+
+	#lovable-badge-close svg path {
+		fill: var(--badge-text);
+		transition: fill var(--badge-transition-duration) ease;
+	}
+
+	#lovable-badge-close:hover svg path {
+		fill: var(--badge-text-hover);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		#lovable-badge,
+		#lovable-badge-cta,
+		#lovable-badge-close,
+		#lovable-badge-close svg path {
+			transition: none;
+		}
+		
+		#lovable-badge-cta:active,
+		#lovable-badge-close:active {
+			transform: none;
+		}
+	}
+
+	@media (prefers-contrast: high) {
+		#lovable-badge {
+			--badge-bg: #000;
+			--badge-text: #fff;
+			--badge-text-hover: #fff;
+			border: 2px solid currentColor;
+		}
+		
+		#lovable-badge-cta:focus-visible,
+		#lovable-badge-close:focus-visible {
+			outline-width: 3px;
+		}
+	}
+</style>
+<style id="hive-3d">
+  /* ---- 3D presentation, matching the banner art -------------------------
+     The app ships as a flat grid. This tilts it to a high three-quarter view,
+     gives the plate a real bottom edge (a border, so the frame's overflow
+     cannot clip it), bevels each cell, and lifts the snakes/ladders/token SVG
+     off the surface so there is genuine depth, not just a keystone skew. */
+  .hive3d-stage{ perspective: 820px; perspective-origin: 50% 38%; position: relative; }
+  .hive3d-stage::after{
+    content:""; position:absolute; left:6%; right:6%; bottom:4%; height:30px;
+    background: radial-gradient(ellipse at 50% 50%, hsl(187 90% 55% / .34), transparent 72%);
+    filter: blur(7px); pointer-events:none;
+  }
+  .hive3d{
+    transform: rotateX(34deg) scale(.96);
+    transform-origin: 50% 66%;
+    transform-style: preserve-3d;
+    overflow: visible !important;
+    transition: transform .45s ease;
+    border-bottom-width: 18px !important;
+    border-bottom-color: hsl(187 85% 40% / .9) !important;
+    border-radius: 16px !important;
+    box-shadow:
+      0 52px 90px -28px rgba(0,0,0,.95),
+      0 18px 38px -14px rgba(0,0,0,.85),
+      0 0 46px hsl(187 90% 55% / .34),
+      inset 0 1px 0 hsl(187 90% 75% / .22) !important;
+  }
+  .hive3d .relative.z-0{ transform-style: preserve-3d; }
+  /* every cell reads as a physical tile */
+  .hive3d .relative.z-0 > div > div{
+    border-radius: 3px;
+    box-shadow:
+      inset 0 1px 0 hsl(187 90% 85% / .12),
+      inset 0 -2px 4px rgba(0,0,0,.55),
+      0 1px 0 rgba(0,0,0,.5);
+  }
+  /* snakes, ladders and playing tokens float above the board */
+  .hive3d svg{
+    transform: translateZ(72px) scale(1.045);
+    filter: drop-shadow(0 5px 3px rgba(0,0,0,.9)) drop-shadow(0 14px 10px rgba(0,0,0,.55)) drop-shadow(0 0 10px hsl(187 90% 60% / .3));
+    transform-origin: 50% 50%;
+  }
+</style>
+<script>
+(function () {
+  function apply() {
+    var inner = document.querySelector('.relative.z-0');
+    if (!inner) return false;
+    var frame = inner.parentElement;
+    if (!frame) return false;
+    var stage = frame.parentElement;
+    if (stage) stage.classList.add('hive3d-stage');
+    frame.classList.add('hive3d');
+    return true;
+  }
+  function boot() {
+    if (apply()) return;
+    // the board only exists after START GAME, so watch for it
+    new MutationObserver(apply).observe(document.body, { childList: true, subtree: true });
+    setInterval(apply, 800);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else { boot(); }
+})();
+</script>
+</head>
+
+  <body>
+    <div id="root"></div>
+  
+<aside
+	id="lovable-badge"
+	role="complementary"
+	dir="ltr"
+	lang="en"
+	aria-label="Edit with Lovable">
+	<span id="lovable-badge-divider" aria-hidden="true"></span>
+	
+	<button 
+		id="lovable-badge-close"
+		aria-label="Dismiss"
+		title="Dismiss"
+		type="button">
+		<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 16 16" aria-hidden="true">
+			<path d="M10.646 4.646a.5.5 0 1 1 .707.708L8.707 8l2.646 2.646a.5.5 0 1 1-.707.707L8 8.707l-2.646 2.646a.5.5 0 1 1-.708-.707L7.293 8 4.646 5.354a.5.5 0 1 1 .708-.708L8 7.293l2.646-2.647Z"/>
+		</svg>
+	</button>
+</aside>
+<script>
+	(() => {
+		if (window.self !== window.top || navigator.userAgent.includes('puppeteer')) {
+			const badge = document.querySelector('#lovable-badge');
+			if (badge) {
+				badge.style.display = 'none';
+			}
+			return;
+		}
+
+		const closeButton = document.querySelector('#lovable-badge-close');
+		if (closeButton) {
+			closeButton.addEventListener('click', function(event) {
+				event.preventDefault();
+				event.stopPropagation();
+				const badge = document.querySelector('#lovable-badge');
+				if (badge) {
+					badge.classList.add('closing');
+					setTimeout(function() {
+						if (badge) {
+							badge.style.display = 'none';
+						}
+					}, 240);
+				}
+			});
+		}
+	})();
+</script>
+</body>
+</html>
